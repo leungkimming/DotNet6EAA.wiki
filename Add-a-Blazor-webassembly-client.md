@@ -11,4 +11,4 @@
 * app.UseStaticFiles();
 * app.MapRazorPages();
 * app.MapFallbackToFile("index.html");
-
+* app.UseRouting(); -> must be before app.UseAuthentication() & app.UseAuthorization()
