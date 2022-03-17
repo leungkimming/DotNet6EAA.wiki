@@ -50,4 +50,23 @@
         }
     }
 ```
+### appsettings.json
+```
+  "EventLog": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.Hosting.Lifetime": "Information"
+    }
+  },
+```
+### program.cs
+* Add Event Log
+```
+builder.Logging.ClearProviders();
+builder.Logging.AddEventLog(eventLogSettings =>
+{
+    eventLogSettings.SourceName = ".NET Runtime";
+});
 
+```
+* 
