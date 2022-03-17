@@ -27,19 +27,20 @@
                 switch (error)
                 {
                     case PayslipMonthAlreadyExistException ex:             //expected error
-                        _logger.LogError(100, ex.Message);
-                        _statusCode = (int)HttpStatusCode.BadRequest;
-                        _message = ex.Message;
+                        _logger.LogError(100, ex.Message);                 //log error with exception message and an unique assigned Event ID
+                        _statusCode = (int)HttpStatusCode.BadRequest;      //return http bad request 404
+                        _message = ex.Message;                             //return exception message to user
                         break;
                     case UserAlreadyExistException ex:
                         _logger.LogWarning(10, ex.Message);
                         _statusCode = (int)HttpStatusCode.BadRequest;
                         _message = ex.Message;
                         break;
-                    default:
-                        _logger.LogError(9999, error.Message + error.StackTrace);
-                        _statusCode = (int)HttpStatusCode.InternalServerError;
-                        _message = "Error:" + _statusCode + ", Service temporarily interrupted. Please retry. If the error persists, please call IT Help Desk";
+                    default:                                                        //unexpected error
+                        _logger.LogError(9999, error.Message + error.StackTrace);   //log error with exception error, stack trace and event ID 9999
+                        _statusCode = (int)HttpStatusCode.InternalServerError;      //return http server error 500
+                        _message = "Error:" + _statusCode                           //return generic error to user
+                          + ", Service temporarily interrupted. Please retry. If the error persists, please call IT Help Desk";
                         break;
                 }
                 response.StatusCode = _statusCode;
