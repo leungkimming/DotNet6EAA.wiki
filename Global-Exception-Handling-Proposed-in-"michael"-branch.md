@@ -1,5 +1,5 @@
 # Global Exception Handling Proposed.
-## Overview
+## Design
 1. Developers cannot access production servers. The only way to received exception notification is thru SolarWinds. SolarWinds captures Windows Server's Event logs. Hence, our standard is to send all warnings & errors to Windows event log.
 2. Define meaningful custom exceptions (e.g. PayslipPayMonthAlreadyExist). Try catch expected exceptions and throw custom exceptions as appropriate. Let unexpected exception bubble up. 
 3. We use Windows event log "Application" and event source ".NET Runtime", such that we don't need to configure all servers.
@@ -121,5 +121,8 @@ namespace Common.Shared
             users = JsonSerializer.Deserialize<UserInfoDTO[]>(content, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
         }
 ```
+## Sample Event Log developers will be receiving
+* Unexpected errors
 
+* Expected errors
 
