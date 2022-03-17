@@ -124,5 +124,5 @@ namespace Common.Shared
 ## Sample Event Log developers will be receiving
 * Unexpected errors
 [[/images/exception.PNG]]
-* Expected errors
+* Expected errors<br>
 [[/images/exception1.PNG]]
