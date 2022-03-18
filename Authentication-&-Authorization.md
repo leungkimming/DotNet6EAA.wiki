@@ -102,7 +102,9 @@ We also have found some problems that may exist in the framework. First is:
 
 `AddAuthoMapper` will not work properly since framework has changed from Microsoft.DI to Autofac, `AddAuthoMapper` is an extension for Microsoft.DI, maybe we need to use the Nuget package 'AutoMapper.Contrib.Autofac.Dependencylnjection' instead to adjust Autofac.
 
-Second is the EFCore Migration, the now Migration solution will set two arguments when running Add-Migration, one for the `--context <namespace>` and the other for `--startup-project <path>`. This is hard to maintain. We have found another solution that will separate the Migration like before and just needs only one argument `-project <namespace>` in every Add-Migration command and no arguments for Update-Database command.
+Second is the EFCore Migration, the now Migration solution will set two arguments when running Add-Migration, one for the `--context <namespace>` and the other for `--startup-project <path>`. This is hard to maintain. We have found another solution that will separate the Migration like before and just needs only one argument `-project <namespace>` in every Add-Migration command and no arguments for Update-Database command. Check the link below:
+
+[Separate Migration Project](https://docs.microsoft.com/en-us/ef/core/managing-schemas/migrations/projects?tabs=vs)
 
 
 
