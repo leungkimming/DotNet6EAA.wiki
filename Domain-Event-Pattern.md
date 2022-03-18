@@ -97,6 +97,7 @@ The function loop thru all entities, fires all domain events and then clear them
     }
 ```
 ### In UnitOfWork, modify the SAVE command.
+* the author encourages us to adopt "Eventual Consistency".
 ```
     public async Task<int> SaveChangesAsync()
     {
@@ -106,7 +107,7 @@ The function loop thru all entities, fires all domain events and then clear them
         // Commits all entity changes, including domain events
         return await _dbContext.SaveChangesAsync();
 
-        // Or fire domain event after commit with a separate unit of work
+        // Or fire domain event after commit with a separate unit of work (Eventual Consistency)
     }
 ```
 ## Service Layer
