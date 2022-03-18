@@ -2,7 +2,7 @@
 
 ## Use Http.Sys to provide Authentication instead of Kestrel
 
-Http.Sys can support both NTLM and Negotiate(Kerberos based), Kestrel only supports Negotiate
+Http.Sys can support both NTLM and Negotiate(Kerberos based), Kestrel only supports Negotiate.
 
     builder.WebHost.UseHttpSys(options => {
         options.Authentication.Schemes = AuthenticationSchemes.Negotiate | AuthenticationSchemes.NTLM;
@@ -10,7 +10,7 @@ Http.Sys can support both NTLM and Negotiate(Kerberos based), Kestrel only suppo
     });
 
 ## Add Authentication scheme and Authorization policy to Authorize
-Can replace any requirements needed or not use any policies (This in fact is called custom Authorization handler)
+Can replace any requirements needed or not use any policies (This in fact is called custom Authorization handler).
 
     // Add Windows Authentication and Authorization and customize the Authorization policy
     // with custom requirement
@@ -38,7 +38,7 @@ Can replace any requirements needed or not use any policies (This in fact is cal
     builder.Services.AddHttpContextAccessor();
 
 ## Some settings will lead to CORS issues
-HttpsRedirection middleware will lead to CORS issues when in development using axios calls, it will redirect the preflight request and make preflight fails
+HttpsRedirection middleware will lead to CORS issues when in development using axios calls, it will redirect the preflight request and make preflight fails.
 
     // Use Https redirection will maybe lead to preflight failed and get CORS issues
     app.UseHttpsRedirection();
