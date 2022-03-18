@@ -90,7 +90,7 @@ Because the changes above, we also change the AuthControllerBase to make ApiCont
 
 We have migrated Json serializer from Newtonsoft.Json to System.Text.Json. DotNet 6 has great performance improvements in System.Text.Json, so we migrated to it. For the serialization will sometimes not recognise the inheritance for some nested types, we add a DTO converter to solve this. Check the JsonSettings folder and JsonGenericConverter.cs file.
 
-And by default, the System.Text.Json will use Case-Insensitive mode and Camel-Case to serialize the result, we also configure new JsonOptions for this situation. Now default is Case-Sensitive and Pascal-Case and have the custom converters, and we can get the JsonOptions in any of our middlewares, controller, handlers and filters by calling `HttpContext.RequestServices.GetService<IOptions<JsonOptions>>()`, so we add the `HttpContextAccessor` for this usage.
+And by default, the System.Text.Json will use Case-Insensitive mode and Camel-Case to serialize the result, we also configure new JsonOptions for this situation. Now default is Case-Sensitive and Pascal-Case and have the custom converters, and we can get the JsonOptions in any of our middlewares, controllers, handlers and filters by calling `HttpContext.RequestServices.GetService<IOptions<JsonOptions>>()`, so we add the `HttpContextAccessor` for this usage.
 
 
 # Some problems we have found
