@@ -32,7 +32,8 @@ Can replace any requirements needed or not use any policies (This in fact is cal
             .Build()
     );
 
-## Add HttpContextAccessor for middlewares that can't get the HttpContext for getting any register services, like Authorization handler
+## Add HttpContextAccessor for middlewares 
+Needs to add HttpContextAccessor for the override context that has no HttpContext to get any register services, like Authorization handler
 
     // Add the HttpContextAccessor for the middlewares and handlers that
     // have no HttpContext to get the JsonOptions from the AddJsonOptions
