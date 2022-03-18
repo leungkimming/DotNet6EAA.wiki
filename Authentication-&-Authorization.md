@@ -14,7 +14,8 @@ Can replace any requirements needed or not use any policies (This in fact is cal
 
     // Add Windows Authentication and Authorization and customize the Authorization policy
     // with custom requirement
-    //builder.Services.AddAuthentication(NegotiateDefaults.AuthenticationScheme).AddNegotiate();
+    // builder.Services.AddAuthentication(NegotiateDefaults.AuthenticationScheme).AddNegotiate();
+
     builder.Services.AddAuthentication(HttpSysDefaults.AuthenticationScheme);
     builder.Services.AddAuthorization(options =>
         // By default, all incoming requests will be authorized according to the default policy.
