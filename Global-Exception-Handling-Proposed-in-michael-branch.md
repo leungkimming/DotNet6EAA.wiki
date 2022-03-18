@@ -10,45 +10,45 @@
 ## Implementation
 ### ErrorHandler
 ```
-    public class ErrorHandler
+public class ErrorHandler
+{
+    public readonly ILogger<ErrorHandler> _logger;
+...
+    public async Task Invoke(HttpContext context)
     {
-        public readonly ILogger<ErrorHandler> _logger;
+        int _statusCode = (int)HttpStatusCode.InternalServerError;
 ...
-        public async Task Invoke(HttpContext context)
+        catch (Exception error)
         {
-            int _statusCode = (int)HttpStatusCode.InternalServerError;
-...
-            catch (Exception error)
-            {
-                var response = context.Response;
-                response.ContentType = "application/json";
-                string _message = "";
+            var response = context.Response;
+            response.ContentType = "application/json";
+            string _message = "";
 
-                switch (error)
-                {
-                    case PayslipMonthAlreadyExistException ex:             //expected error
-                        _logger.LogError(100, ex.Message);                 //log error with exception message and an unique assigned Event ID
-                        _statusCode = (int)HttpStatusCode.BadRequest;      //return http bad request 404
-                        _message = ex.Message;                             //return exception message to user
-                        break;
-                    case UserAlreadyExistException ex:
-                        _logger.LogWarning(10, ex.Message);
-                        _statusCode = (int)HttpStatusCode.BadRequest;
-                        _message = ex.Message;
-                        break;
-                    default:                                                        //unexpected error
-                        _logger.LogError(9999, error.Message + error.StackTrace);   //log error with exception error, stack trace and event ID 9999
-                        _statusCode = (int)HttpStatusCode.InternalServerError;      //return http server error 500
-                        _message = "Error:" + _statusCode                           //return generic error to user
-                          + ", Service temporarily interrupted. Please retry. If the error persists, please call IT Help Desk";
-                        break;
-                }
-                response.StatusCode = _statusCode;
-                var result = JsonSerializer.Serialize(new { message = _message });
-                await response.WriteAsync(result);
+            switch (error)
+            {
+                case PayslipMonthAlreadyExistException ex:             //expected error
+                    _logger.LogError(100, ex.Message);                 //log error with exception message and an unique assigned Event ID
+                    _statusCode = (int)HttpStatusCode.BadRequest;      //return http bad request 404
+                    _message = ex.Message;                             //return exception message to user
+                    break;
+                case UserAlreadyExistException ex:
+                    _logger.LogWarning(10, ex.Message);
+                    _statusCode = (int)HttpStatusCode.BadRequest;
+                    _message = ex.Message;
+                    break;
+                default:                                                        //unexpected error
+                    _logger.LogError(9999, error.Message + error.StackTrace);   //log error with exception error, stack trace and event ID 9999
+                    _statusCode = (int)HttpStatusCode.InternalServerError;      //return http server error 500
+                    _message = "Error:" + _statusCode                           //return generic error to user
+                        + ", Service temporarily interrupted. Please retry. If the error persists, please call IT Help Desk";
+                    break;
             }
+            response.StatusCode = _statusCode;
+            var result = JsonSerializer.Serialize(new { message = _message });
+            await response.WriteAsync(result);
         }
     }
+}
 ```
 ### appsettings.json
 ```
@@ -86,23 +86,23 @@ namespace Common.Shared
 ```
 * Service, throw custom business exceptions
 ```
-        public async Task<AddUserResponse> AddNewAsync(AddUserRequest model)
-        {
-            var repository = UnitOfWork.AsyncRepository<User>();
-            var checkuser = await repository.GetAsync(x => x.UserName == model.UserName);
-            if (checkuser != null)
-            {
-                throw new UserAlreadyExistException(model.UserName);
-            }
+public async Task<AddUserResponse> AddNewAsync(AddUserRequest model)
+{
+    var repository = UnitOfWork.AsyncRepository<User>();
+    var checkuser = await repository.GetAsync(x => x.UserName == model.UserName);
+    if (checkuser != null)
+    {
+        throw new UserAlreadyExistException(model.UserName);
+    }
 ```
 * Controller (let exceptions bubble up)
 ```
-        [HttpPost(Name = "AddNewUser")]
-        public async Task<IActionResult> Add([FromBody] AddUserRequest request)
-        {
-            AddUserResponse response = await _service.AddNewAsync(request);
-            return Ok(response);
-        }
+[HttpPost(Name = "AddNewUser")]
+public async Task<IActionResult> Add([FromBody] AddUserRequest request)
+{
+    AddUserResponse response = await _service.AddNewAsync(request);
+    return Ok(response);
+}
 ```
 * Blazor check http status code
 ```
@@ -110,16 +110,16 @@ namespace Common.Shared
 <p hidden=@(_message == "") style="white-space: pre-line" >@_message</p>
 ...
 @code {
-        var response = await Http.GetAsync("users?Search=" + _getUser.Search);
-        var content = await response.Content.ReadAsStringAsync();
-        if (!response.IsSuccessStatusCode)
-        {
-            _message = content;       // return error prepared by ErrorHandler to user
-        }
-        else
-        {
-            users = JsonSerializer.Deserialize<UserInfoDTO[]>(content, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-        }
+    var response = await Http.GetAsync("users?Search=" + _getUser.Search);
+    var content = await response.Content.ReadAsStringAsync();
+    if (!response.IsSuccessStatusCode)
+    {
+        _message = content;       // return error prepared by ErrorHandler to user
+    }
+    else
+    {
+        users = JsonSerializer.Deserialize<UserInfoDTO[]>(content, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+    }
 ```
 ## Sample Event Log developers will be receiving
 * Unexpected errors
