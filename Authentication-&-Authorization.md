@@ -47,7 +47,7 @@ HttpsRedirection middleware will lead to CORS issues when in development using a
 
 
 # Changes to PrincipalIdentity
-We change the principal identity to claims identity, actually, the modern systems will use claims instead of principal for the identity, claims have wider compatible with many systems, like AD, AAD and etc. Also claims have many types to set the user's identity. Kerberos will always get claims from AD or AAD.
+We change the principal identity to claims identity, actually, the modern systems will use claims instead of principals for the identity, claims have wider compatible with many systems, like AD, AAD and etc. Also claims have many ClaimTypes to set the user's identity. Kerberos will always get claims from AD or AAD.
 
     var claims = new List<Claim>() {
         new Claim(ClaimTypes.UserData, userDataClaimString),
