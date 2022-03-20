@@ -1,4 +1,5 @@
 # Add a Blazor webassembly client
+* Blazor webassembly is only one of the options for UI, although it is recommended because of the industrial trend of webassembly. Blazor client can be replaced by ReactJS or MAUI.
 ## API project - add libraries
 * Microsoft.AspNetCore.Components.WebAssembly.Server -> host the client
 * Newtonsoft.Json -> for client error handling

@@ -73,7 +73,10 @@ public class ErrorHandler
     public static class CustomUserExceptionHandler
     {
         private static ILogger<CustomUserException> _logger { get; set; }
-...
+        public static void Init(ILogger<CustomUserException> logger)
+        {
+            _logger = logger;
+        }
         public static void UseCustomExceptions(this IApplicationBuilder app) {
             app.Use(HandleExceptionResponse);
         }
@@ -110,9 +113,13 @@ public class ErrorHandler
     }
 ```
 ### program.cs
+* Since CustomUserExceptionHandler is a static class, we can't inject logger by contractor. Hence, we use another class 'CustomUserException' to inject logger to CustomUserExceptionHandler
+```
+builder.Services.AddSingleton<CustomUserException>();
+```
 * These two exception handler must be registered in the following order:
 ```
-app.Services.GetService<CustomUserException>(); // initialize the CustomUserException static class
+app.Services.GetService<CustomUserException>(); // inject logger to the CustomUserException static class
 app.UseExceptionHandler(err => err.UseCustomExceptions());
 app.UseMiddleware<ErrorHandler>();
 ```
