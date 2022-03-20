@@ -3,11 +3,19 @@
 1. Developers cannot access production servers. The only way to received exception notification is thru SolarWinds. SolarWinds captures Windows Server's Event logs. Hence, our standard is to send all warnings & errors to Windows event log.
 2. Define meaningful custom exceptions (e.g. PayslipPayMonthAlreadyExist). Try catch expected exceptions and throw custom exceptions as appropriate. Let unexpected exception bubble up. 
 3. We use Windows event log "Application" and event source ".NET Runtime", such that we don't need to configure all servers.
-4. We can use Event ID from 1 to 32767. Except 9999 is reserved for unexpected errors, each application should be assigned a unique range.
-5. In the API layer, use a middleware "ErrorHandler" to catch all and do triage.
+4. We can use Event ID from 1 to 32767. Except 9998 & 9999 is reserved for unexpected errors, each application should be assigned a unique range.
+5. In the API layer, define a middleware "ErrorHandler" to catch all and do triage. After triaged and handled, the exception pipeline will stop further exception handling.
 <br>a. for expected business exceptions (e.g. PayslipPayMonthAlreadyExist), return a meaningful description to user and write a warning event log
-<br>b. for unexpected exception (e.g. null reference), return something like "Service temporarily interrupted. Please retry. If the error persists, please call IT Help Desk" and write an error log with stack trace to event log.
+<br>b. for unexpected exception (e.g. null reference), return something like "Service temporarily interrupted. Please retry. If the error persists, please call IT Help Desk" and write an 9998 event log with stack trace.
+6. In the API layer, define a UseExceptionHandler "CustomUserExceptionHandler" for use catch exception ERrorHandle failed to catch. Return similar message to use like 5.b adn write an 9999 event log with stack trace.
 ## Implementation
+* below excpetion pipeline (route from request to endpoint and back to response) is extracted from Microsoft document:
+* https://docs.microsoft.com/en-us/aspnet/core/fundamentals/middleware/?view=aspnetcore-6.0 <br>
+[[/images/exceptionpipeline.PNG]]
+* middleware "ErrorHandler" will intercept exceptions, write event log and then return message to users directly, skipping all the steps, including UseExceptionHandler, in the pipeline.
+* In case middleware "ErrorHandler" failes to intercept an exception, the UseExceptionHandler "CustomUserExceptionHandler" will pick it up.
+* At first, I only implement UseExceptionHandler but UseExceptionHandler will blindly write an error event log with event ID '1' for all exceptions, including normal expected business transaction, such as duplicate user name. This will definitely confuse the Computer Operation colleagues.
+* Hence, I implement middleware to intercept exceptions, do triage, write meaning event logs and then stop futher exception processing, including including UseExceptionHandler.
 ### ErrorHandler
 ```
 public class ErrorHandler
@@ -59,16 +67,62 @@ public class ErrorHandler
     }
   },
 ```
+### CustomUserExcpetionHandler
+* this handler will only handle unexpected exceptions the middleware failed to handle. Hence, it will write an error event log with ID 9999.
+```
+    public static class CustomUserExcpetionHandler
+    {
+        private static ILogger<CustomUserExcpetion> _logger { get; set; }
+...
+        public static void UseCustomExceptions(this IApplicationBuilder app) {
+            app.Use(HandleExceptionResponse);
+        }
+
+        private static Task HandleExceptionResponse(HttpContext httpContext, Func<Task> next)
+        {
+            // Exception handler middleware has everything already set up for us
+            var exceptionDetails = httpContext.Features.Get<IExceptionHandlerFeature>();
+            var exceptionError = exceptionDetails?.Error;
+            var exceptionHandlerPathFeature = httpContext.Features.Get<IExceptionHandlerPathFeature>();
+            var error = exceptionHandlerPathFeature.Error;
+
+            // add custom logic here
+            var response = httpContext.Response;
+            response.ContentType = "application/json";
+            int _statusCode = (int)HttpStatusCode.InternalServerError;
+            string _message = "";
+
+            switch (error)
+            {
+                default:
+                    _logger.LogError(9999, error.Message + "\n" + error.StackTrace);
+                    _statusCode = (int)HttpStatusCode.InternalServerError;
+                    _message = "Error:" + _statusCode + ", Service temporarily interrupted. Please retry. If the error persists, please call IT Help Desk";
+                    break;
+            }
+
+            response.StatusCode = _statusCode;
+            var result = JsonSerializer.Serialize(new { message = _message });
+            response.WriteAsync(result);
+
+            return Task.CompletedTask;
+        }
+    }
+```
 ### program.cs
-* Add Event Log & register ErrorHandler middleware
+* These two exception handler must be registered in the following order:
+```
+app.Services.GetService<CustomUserExcpetion>(); // initialize the CustomUserException static class
+app.UseExceptionHandler(err => err.UseCustomExceptions());
+app.UseMiddleware<ErrorHandler>();
+```
+* Add Event Log
 ```
 builder.Logging.ClearProviders();
 builder.Logging.AddEventLog(eventLogSettings =>
 {
     eventLogSettings.SourceName = ".NET Runtime";
 });
-...
-app.UseMiddleware<ErrorHandler>();                  // <-register ErrorHandler middleware
 ```
 * Define meaningful business exceptions
 ```
@@ -126,3 +180,8 @@ public async Task<IActionResult> Add([FromBody] AddUserRequest request)
 [[/images/exception.PNG]]
 * Expected errors<br>
 [[/images/exception1.PNG]]
+
+# some more references:
+* https://ivanstambuk.github.io/asp.net/2020/07/28/ASP.NET-Core-global-exception-handling-gotchas.html
+
+* https://docs.microsoft.com/en-us/archive/blogs/brandonh/using-middleware-to-trap-exceptions-in-asp-net-core?source=docs
