@@ -70,6 +70,10 @@ public class ErrorHandler
 ### CustomUserExceptionHandler
 * this handler will only handle unexpected exceptions the middleware failed to handle. Hence, it will write an error event log with ID 9999.
 ```
+    public  class CustomUserExceptionHandler
+    {
+        private  ILogger<CustomUserExceptionHandler> _logger { get; set; }
+...
         public Task HandleExceptionResponse(HttpContext httpContext, Func<Task> next)
         {
             // Exception handler middleware has everything already set up for us
