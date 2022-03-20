@@ -67,12 +67,12 @@ public class ErrorHandler
     }
   },
 ```
-### CustomUserExcpetionHandler
+### CustomUserExceptionHandler
 * this handler will only handle unexpected exceptions the middleware failed to handle. Hence, it will write an error event log with ID 9999.
 ```
-    public static class CustomUserExcpetionHandler
+    public static class CustomUserExceptionHandler
     {
-        private static ILogger<CustomUserExcpetion> _logger { get; set; }
+        private static ILogger<CustomUserException> _logger { get; set; }
 ...
         public static void UseCustomExceptions(this IApplicationBuilder app) {
             app.Use(HandleExceptionResponse);
@@ -112,7 +112,7 @@ public class ErrorHandler
 ### program.cs
 * These two exception handler must be registered in the following order:
 ```
-app.Services.GetService<CustomUserExcpetion>(); // initialize the CustomUserException static class
+app.Services.GetService<CustomUserException>(); // initialize the CustomUserException static class
 app.UseExceptionHandler(err => err.UseCustomExceptions());
 app.UseMiddleware<ErrorHandler>();
 ```
