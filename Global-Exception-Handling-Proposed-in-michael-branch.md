@@ -4,18 +4,18 @@
 2. Define meaningful custom exceptions (e.g. PayslipPayMonthAlreadyExist). Try catch expected exceptions and throw custom exceptions as appropriate. Let unexpected exception bubble up. 
 3. We use Windows event log "Application" and event source ".NET Runtime", such that we don't need to configure all servers.
 4. We can use Event ID from 1 to 32767. Except 9998 & 9999 is reserved for unexpected errors, each application should be assigned a unique range.
-5. In the API layer, define a middleware "ErrorHandler" to catch all and do triage. After triaged and handled, the exception pipeline will stop further exception handling.
+5. In the API layer, define a middleware "ErrorHandler" to catch all exceptions and do triage. After triaged and handled, the exception pipeline will stop further exception handling.
 <br>a. for expected business exceptions (e.g. PayslipPayMonthAlreadyExist), return a meaningful description to user and write a warning event log
 <br>b. for unexpected exception (e.g. null reference), return something like "Service temporarily interrupted. Please retry. If the error persists, please call IT Help Desk" and write an 9998 event log with stack trace.
-6. In the API layer, define a UseExceptionHandler "CustomUserExceptionHandler" for use catch exception ERrorHandle failed to catch. Return similar message to use like 5.b adn write an 9999 event log with stack trace.
+6. In the API layer, define a UseExceptionHandler "CustomUserExceptionHandler" for catching exceptions the middleware ErrorHandle failed to catch. Return similar message to user like 5.b and write an 9999 event log with stack trace.
 ## Implementation
-* below excpetion pipeline (route from request to endpoint and back to response) is extracted from Microsoft document:
+* below exception pipeline (route from request to endpoint and back to response) is extracted from Microsoft document:
 * https://docs.microsoft.com/en-us/aspnet/core/fundamentals/middleware/?view=aspnetcore-6.0 <br>
 [[/images/exceptionpipeline.PNG]]
 * middleware "ErrorHandler" will intercept exceptions, write event log and then return message to users directly, skipping all the steps, including UseExceptionHandler, in the pipeline.
 * In case middleware "ErrorHandler" failes to intercept an exception, the UseExceptionHandler "CustomUserExceptionHandler" will pick it up.
 * At first, I only implement UseExceptionHandler but UseExceptionHandler will blindly write an error event log with event ID '1' for all exceptions, including normal expected business transaction, such as duplicate user name. This will definitely confuse the Computer Operation colleagues.
-* Hence, I implement middleware to intercept exceptions, do triage, write meaning event logs and then stop futher exception processing, including including UseExceptionHandler.
+* Hence, I implement middleware to intercept exceptions, do triage, write meaningful event logs and then stop futher exception processing, including UseExceptionHandler.
 ### ErrorHandler
 ```
 public class ErrorHandler
@@ -124,7 +124,7 @@ builder.Logging.AddEventLog(eventLogSettings =>
     eventLogSettings.SourceName = ".NET Runtime";
 });
 ```
-* Define meaningful business exceptions
+### Define meaningful business exceptions
 ```
 namespace Common.Shared
 {
@@ -138,7 +138,7 @@ namespace Common.Shared
         }
     }
 ```
-* Service, throw custom business exceptions
+### In Service, throw custom business exceptions
 ```
 public async Task<AddUserResponse> AddNewAsync(AddUserRequest model)
 {
@@ -149,7 +149,7 @@ public async Task<AddUserResponse> AddNewAsync(AddUserRequest model)
         throw new UserAlreadyExistException(model.UserName);
     }
 ```
-* Controller (let exceptions bubble up)
+### Controller (let exceptions bubble up)
 ```
 [HttpPost(Name = "AddNewUser")]
 public async Task<IActionResult> Add([FromBody] AddUserRequest request)
@@ -158,7 +158,7 @@ public async Task<IActionResult> Add([FromBody] AddUserRequest request)
     return Ok(response);
 }
 ```
-* Blazor check http status code
+### Blazor UI check http status code
 ```
 ...
 <p hidden=@(_message == "") style="white-space: pre-line" >@_message</p>
