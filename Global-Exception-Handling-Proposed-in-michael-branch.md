@@ -177,11 +177,11 @@ public async Task<IActionResult> Add([FromBody] AddUserRequest request)
 * Expected error event log<br>
 [[/images/expected1.PNG]]
 * Unexpected error UI
-* User report Trace Id
+* User report Trace Id<br>
 [[/images/unexpected1.PNG]]
-* Unexpected error catch by middleware<br>
-* Use Trace Id to correlate
+* Unexpected error catch by middleware
+* Use Trace Id to correlate<br>
 [[/images/unexpected2.PNG]]
-* Unexpected error catch by UseExceptionHandler<br>
-* Use Trace Id to correlate
+* Unexpected error catch by UseExceptionHandler
+* Use Trace Id to correlate<br>
 [[/images/unexpected.PNG]]
