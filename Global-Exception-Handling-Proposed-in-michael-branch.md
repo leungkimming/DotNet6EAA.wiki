@@ -120,8 +120,10 @@ builder.Services.AddSingleton<CustomUserExceptionHandler>();
 ```
 * These two exception handlers must be registered in the following order:
 ```
-CustomUserExceptionHandler handler = app.Services.GetService<CustomUserExceptionHandler>(); 
-app.UseExceptionHandler(err => err.Use(handler.HandleExceptionResponse));
+app.UseExceptionHandler(err => {
+    var handler = err.ApplicationServices.GetRequiredService<CustomUserExceptionHandler>();
+    err.Use(handler.HandleExceptionResponse);
+});
 app.UseMiddleware<ErrorHandler>();
 ```
 ### Define meaningful business exceptions
