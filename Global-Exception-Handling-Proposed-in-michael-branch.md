@@ -35,7 +35,7 @@ public class ErrorHandler
             switch (error)
             {
                 case PayslipMonthAlreadyExistException ex:             //expected error
-                    _logger.LogError(100, ex.Message);                 //log error with exception message and an unique assigned Event ID
+                    _logger.LogWarning(100, ex.Message);                 //log error with exception message and an unique assigned Event ID
                     _statusCode = (int)HttpStatusCode.BadRequest;      //return http bad request 404
                     _message = ex.Message;                             //return exception message to user
                     break;
@@ -45,7 +45,7 @@ public class ErrorHandler
                     _message = ex.Message;
                     break;
                 default:                                                        //unexpected error
-                    _logger.LogError(9999, error.Message + error.StackTrace);   //log error with exception error, stack trace and event ID 9999
+                    _logger.LogError(9998, error.Message + error.StackTrace);   //log error with exception error, stack trace and event ID 9998
                     _statusCode = (int)HttpStatusCode.InternalServerError;      //return http server error 500
                     _message = "Error:" + _statusCode                           //return generic error to user
                         + ", Service temporarily interrupted. Please retry. If the error persists, please call IT Help Desk";
