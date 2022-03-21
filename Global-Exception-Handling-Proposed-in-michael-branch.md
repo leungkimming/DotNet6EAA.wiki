@@ -7,13 +7,13 @@
 5. In the API layer, define a middleware "ErrorHandler" to catch all exceptions and do triage. After triaged and handled, the exception pipeline will stop further exception handling.
 <br>a. for expected business exceptions (e.g. PayslipPayMonthAlreadyExist), return a meaningful description to user and write a warning event log
 <br>b. for unexpected exception (e.g. null reference), return something like "Service temporarily interrupted. Please retry. If the error persists, please call IT Help Desk" and write an 9998 event log with stack trace.
-6. In the API layer, define a UseExceptionHandler "CustomUserExceptionHandler" for catching exceptions the middleware ErrorHandle failed to catch. Return similar message to user like 5.b and write an 9999 event log with stack trace.
+6. In the API layer, define a "ErrorController" for UseExceptionHandler to catch exceptions the middleware ErrorHandle failed to catch. Return similar message to user like 5.b and write an 9999 event log with stack trace.
 ## Implementation
 * below exception pipeline (route from request to endpoint and back to response) is extracted from Microsoft document:
 * https://docs.microsoft.com/en-us/aspnet/core/fundamentals/middleware/?view=aspnetcore-6.0 <br>
 [[/images/exceptionpipeline.PNG]]
 * middleware "ErrorHandler" will intercept exceptions, write event log and then return message to users directly, skipping all the steps, including UseExceptionHandler, in the pipeline.
-* In case middleware "ErrorHandler" failes to intercept an exception, the UseExceptionHandler "CustomUserExceptionHandler" will pick it up.
+* In case middleware "ErrorHandler" failes to intercept an exception, the UseExceptionHandler calls teh "ErrorController" to pick it up.
 * At first, I only implement UseExceptionHandler but UseExceptionHandler will blindly write an error event log with event ID '1' for all exceptions, including normal expected business transaction, such as duplicate user name. This will definitely confuse the Computer Operation colleagues.
 * Hence, I implement middleware to intercept exceptions, do triage, write meaningful event logs and then stop futher exception processing, including UseExceptionHandler.
 ### ErrorHandler
@@ -21,6 +21,7 @@
 public class ErrorHandler
 {
     public readonly ILogger<ErrorHandler> _logger;
+    public string? RequestId { get; set; }
 ...
     public async Task Invoke(HttpContext context)
     {
@@ -45,11 +46,11 @@ public class ErrorHandler
                     _message = ex.Message;
                     break;
                 default:                                                        //unexpected error
-                    _logger.LogError(9998, error.Message + error.StackTrace);   //log error with exception error, stack trace and event ID 9998
-                    _statusCode = (int)HttpStatusCode.InternalServerError;      //return http server error 500
-                    _message = "Error:" + _statusCode                           //return generic error to user
-                        + ", Service temporarily interrupted. Please retry. If the error persists, please call IT Help Desk";
-                    break;
+                    RequestId = Activity.Current?.Id ?? context.TraceIdentifier;
+                    _logger.LogError(9998, error.Message + "\n" + error.StackTrace);
+                    _statusCode = (int)HttpStatusCode.InternalServerError;
+                    _message = String.Format(@"Service temporarily interrupted.Please report the problem to IT Help Desk with Trace Id ""{0}""", 
+                        RequestId);
             }
             response.StatusCode = _statusCode;
             var result = JsonSerializer.Serialize(new { message = _message });
@@ -67,43 +68,43 @@ public class ErrorHandler
     }
   },
 ```
-### CustomUserExceptionHandler
-* this handler will only handle unexpected exceptions the middleware failed to handle. Hence, it will write an error event log with ID 9999.
+### ErrorController
+* UseExceptionHandler will call this ErrorController only to handle unexpected exceptions the middleware failed to handle. Hence, it will write an error event log with ID 9999.
+* It will display the trace Id for users to report to service desk. The trace Id will also appears in Event Log. Hence, developers can easily correlate the event log with user's incident.
 ```
-    public  class CustomUserExceptionHandler
+namespace API.Controllers
+{
+    [ApiController]
+    [Route("Error")]
+    public class ErrorController : ControllerBase
     {
-        private  ILogger<CustomUserExceptionHandler> _logger { get; set; }
-...
-        public Task HandleExceptionResponse(HttpContext httpContext, Func<Task> next)
+        public readonly ILogger<ErrorHandler> _logger;
+        public string? RequestId { get; set; }
+        public ErrorController(ILogger<ErrorHandler> logger)
         {
-            // Exception handler middleware has everything already set up for us
-            var exceptionDetails = httpContext.Features.Get<IExceptionHandlerFeature>();
-            var exceptionError = exceptionDetails?.Error;
-            var exceptionHandlerPathFeature = httpContext.Features.Get<IExceptionHandlerPathFeature>();
-            var error = exceptionHandlerPathFeature.Error;
+            this._logger = logger;
+        }
 
-            // add custom logic here
-            var response = httpContext.Response;
-            response.ContentType = "application/json";
-            int _statusCode = (int)HttpStatusCode.InternalServerError;
-            string _message = "";
-
-            switch (error)
+        [AllowAnonymous]
+        [HttpPost(Name = "Error")]
+        public IActionResult Error()
+        {
+            RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier;
+            var context = HttpContext.Features.Get<IExceptionHandlerPathFeature>();
+            if (context != null)
             {
-                default:
-                    _logger.LogError(9999, error.Message + "\n" + error.StackTrace);
-                    _statusCode = (int)HttpStatusCode.InternalServerError;
-                    _message = "Error:" + _statusCode + ", Service temporarily interrupted. Please retry. If the error persists, please call IT Help Desk";
-                    break;
+                var ex = context.Error;
+                _logger.LogError(9999, context.Path + ex.Message + "\n" + ex.StackTrace);
+                return StatusCode(StatusCodes.Status500InternalServerError, String.Format(
+                    @"Service temporarily interrupted.Please report the problem to 
+                        IT Help Desk with Trace Id ""{0}""", RequestId) 
+                    );
             }
 
-            response.StatusCode = _statusCode;
-            var result = JsonSerializer.Serialize(new { message = _message });
-            response.WriteAsync(result);
-
-            return Task.CompletedTask;
+            return Ok(Problem(statusCode: 200, detail: ""));
         }
     }
+}
 ```
 ### program.cs
 * Add Event Log
@@ -114,16 +115,9 @@ builder.Logging.AddEventLog(eventLogSettings =>
     eventLogSettings.SourceName = ".NET Runtime";
 });
 ```
-* register the UseExceptionHandler
-```
-builder.Services.AddSingleton<CustomUserExceptionHandler>();
-```
 * These two exception handlers must be registered in the following order:
 ```
-app.UseExceptionHandler(err => {
-    var handler = err.ApplicationServices.GetRequiredService<CustomUserExceptionHandler>();
-    err.Use(handler.HandleExceptionResponse);
-});
+app.UseExceptionHandler("/Error");
 app.UseMiddleware<ErrorHandler>();
 ```
 ### Define meaningful business exceptions
@@ -178,12 +172,16 @@ public async Task<IActionResult> Add([FromBody] AddUserRequest request)
     }
 ```
 ## Sample Event Log developers will be receiving
-* Unexpected errors
-[[/images/exception.PNG]]
-* Expected errors<br>
-[[/images/exception1.PNG]]
-
-# some more references:
-* https://ivanstambuk.github.io/asp.net/2020/07/28/ASP.NET-Core-global-exception-handling-gotchas.html
-
-* https://docs.microsoft.com/en-us/archive/blogs/brandonh/using-middleware-to-trap-exceptions-in-asp-net-core?source=docs
+* Expected error UI<br>
+[[/images/expected2.PNG]]
+* Expected error event log<br>
+[[/images/expected1.PNG]]
+* Unexpected error UI
+* User report Trace Id
+[[/images/unexpected1.PNG]]
+* Unexpected error catch by middleware<br>
+* Use Trace Id to correlate
+[[/images/unexpected2.PNG]]
+* Unexpected error catch by UseExceptionHandler<br>
+* Use Trace Id to correlate
+[[/images/unexpected.PNG]]
