@@ -4,6 +4,8 @@
 * in development, we use only Negotiate because IIS express doesn't support both
 * in program.cs
 ```
+builder.Services.AddAuthentication(HttpSysDefaults.AuthenticationScheme);
+
 // if not SpecFlow (SpecFlow use jwt authentication)
 builder.Services.AddAuthentication(NegotiateDefaults.AuthenticationScheme)
     .AddNegotiate();
