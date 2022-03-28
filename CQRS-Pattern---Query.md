@@ -3,13 +3,13 @@
 * (Command) writes execute transactions that must be compliant with the domain logic thru DDD domain layer
 * Queries, on the other hand, are idempotent and can be segregated from the domain rules, using a light-weight Object Relational Mapper (ORM) like Dapper to handle queries in a straightforward and performant way
 * Microsoft Reference: https://docs.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/cqrs-microservice-reads
-* Picture extracted from the Microsoft Document.
-[[images/simple-approach-cqrs-queries.png]] 
+* Pictures extracted from the Microsoft Document.
 ## CQRS - Command Design
 * It is the API > Controller > Service > Data > Business layers design we are developing
 * Update commands need to comply with DDD Domain rules using EntityFramework ORM
 [[images/simplified-cqrs-ddd-microservice.png]] 
 ## CQRS - Query Design
+[[images/simple-approach-cqrs-queries.png]] 
 * Query request from API Controller will skip the Servie & Business layers and diretly handle by Data layer, using not EF but a light-weight Dapper ORM
 * User want to have a summary of payments of workers that work more than x days
 * It is not efficient using DDD domain model, as we need to scan thru payslips, filter out those with working days more than x days. Then, obtain the payslip's user name and department
