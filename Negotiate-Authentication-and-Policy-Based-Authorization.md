@@ -369,6 +369,10 @@ async Task Send()
     }
 }
 ```
+## How to test API using Swagger UI
+* First, execute Login API and copy the token string
+* in the API you wish to test, paste the token string onto the X-UserRoles field
+* fill in API parameters as appropriate and execute
 
 ## References:
 * Simple Role Provider https://gist.github.com/DamienBraillard/4dbd6aa2c56edf5a8e57c59b6e08da94
