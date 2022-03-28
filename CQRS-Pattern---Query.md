@@ -61,12 +61,12 @@ public async Task<IEnumerable<PaymentSummary>> GetPaymentOfFrequentWorkersAsync(
 
         return MapOrderItems(result);
     }
+}
 private List<PaymentSummary> MapOrderItems(dynamic result)
 {
     List<PaymentSummary> Summary = new List<PaymentSummary>();
 ...
     return Summary;
-}
 }
 ```
 ### Using autofac register PaymentQuery
