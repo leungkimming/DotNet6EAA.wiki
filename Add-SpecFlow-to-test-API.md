@@ -156,7 +156,7 @@ using (var scope = provider.CreateScope())
     db.Database.ExecuteSqlRaw("Drop Table IF Exists Users");
     db.Database.ExecuteSqlRaw("Drop Table IF Exists Departments");
     db.Database.ExecuteSqlRaw("Drop Table IF Exists __EFMigrationsHistory");
-    db.Database.Migrate();
+    db.Database.EnsureCreated();
 
 ```
 ### Create neccessary basic entities e.g. code tables
@@ -169,12 +169,3 @@ using (var scope = provider.CreateScope())
     _dbSet.Add(new Department("IT", "Information Technology"));
     db.SaveChanges();
 ```
-### Add required JWT components
-* in appsettings.specflow.json, add secret jwt signing key to avoid null reference.
-```
-  "JwtConfig": {
-    "Secret": "ijurkbdlhmklqacwqzdxmkkhvqowlyqa"
-  } //https://www.browserling.com/tools/random-string
-
-```
-* 
