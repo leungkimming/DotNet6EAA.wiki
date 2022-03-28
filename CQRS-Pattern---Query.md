@@ -4,7 +4,7 @@
 * Queries, on the other hand, are idempotent and can be segregated from the domain rules, using a light-weight Object Relational Mapper (ORM) like Dapper to handle queries in a straightforward and performant way
 * Microsoft Reference: https://docs.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/cqrs-microservice-reads
 * Picture extracted from the Microsoft Document.
-[[images\simple-approach-cqrs-queries.png]] 
+[[images/simple-approach-cqrs-queries.png]] 
 ## CQRS - Query Design
 * Query request from API Controller will skip the Servie & Business layers and diretly handle by Data layer, using not EF but a light-weight Dapper ORM
 * User want to have a summary of payments of workers that work more than x days
