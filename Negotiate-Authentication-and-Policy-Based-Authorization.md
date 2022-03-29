@@ -173,23 +173,32 @@ public List<Claim> GetUserClaims(string userId)
 ```
 * Define a Login API Controller
 * In client (illustrate below), all Login first before calling other APIs
+* NTLM/Negotiate is required first. Login is just to obtain the access rights
+* Hence, no [Authoire] attributes, all authenticated users are allowed to login
 * The return is the JWT token. Before calling othe APIs, add the return token to Http request header
 * recall that the ValidateRefreshJTWToken will return valid token or else give you a refreshed one with up-to-date user claims from DB
 * refresh only when expired (default is 4 hours). Won't slow down due to frequent DB access
 ```
-[HttpGet]
-public AuthResult Get()
+[ApiController]
+[Route("Login")]
+[Authorize(AuthenticationSchemes = NegotiateDefaults.AuthenticationScheme)]
+public class LoginController : ControllerBase
 {
-    AuthResult authResult;
+...
+    [HttpGet]
+    public AuthResult Get()
+    {
+        AuthResult authResult;
 
-    if (HttpContext.User.Identity.Name == "" || HttpContext.User.Identity.Name == null) {
-        throw new InvalidUserException();
+        if (HttpContext.User.Identity.Name == "" || HttpContext.User.Identity.Name == null) {
+            throw new InvalidUserException();
+        }
+
+        var claims = _service.GetUserClaims(HttpContext.User.Identity.Name);
+
+        //JWTUtil jwtUtil = new JWTUtil(_jwtConfig);
+        return jwtUtil.ValidateRefreshJTWToken(HttpContext.Request, HttpContext.User.Identity.Name, claims);
     }
-
-    var claims = _service.GetUserClaims(HttpContext.User.Identity.Name);
-
-    //JWTUtil jwtUtil = new JWTUtil(_jwtConfig);
-    return jwtUtil.ValidateRefreshJTWToken(HttpContext.Request, HttpContext.User.Identity.Name, claims);
 }
 ```
 ## Define Policy-based Authentication
@@ -266,6 +275,7 @@ internal class AccessCodePolicyProvider : IAuthorizationPolicyProvider
 * If the jwt token in Http header is valid and token's Name cliam == login User Id, add jwt's claims to User's Identity
 * Then, check User's claims contains Policy Requirement's Role
 * Note that even if HttpContext's jwt is invalid or missing, checking with original User's Identity Claim will continue. This is because with SpecFlow, Claims are directly inject into User's Identity and won't rely on jwt
+* Optionally, we can hardcode access right "**99" that can access everything (commented in code below)
 ```
 protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, 
     AccessCodeRequirement requirement)
@@ -296,7 +306,7 @@ protected override Task HandleRequirementAsync(AuthorizationHandlerContext conte
         accessCodes += claim.Value + "/";
     }
 
-    if (accessCodes.Contains(requirement.Role))
+    if (accessCodes.Contains(requirement.Role)) // || accessCodes.Contains("**99"))
     {
         context.Succeed(requirement);
     }
