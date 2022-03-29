@@ -24,6 +24,24 @@ app.UseAuthentication();
 [Route("Login")]
 [Authorize(AuthenticationSchemes = NegotiateDefaults.AuthenticationScheme)]
 ```
+## Authorization considerations:
+### Caching user access rights
+* Using the login Id from authentication to search DB for access right per API call may affect performance
+* Caching user access rights on server may limit future scalability, e.g. load balancing, micro-service
+* A promising way is to use Jason Web Token (JWT) headers stored on the client
+### Security condieration
+* For using JWT token for authentication as well, we need fast expiring token with long living JWT refresh token
+* We need to store refresh token in DB; validate and update after use and housekeep them
+* As we use NTLM/Negotiate as authentication and JWT only to store user access rights, JWT token can live longer and expiring them is for renewing user access rights, in case they are changed in DB
+* Hacker cannot use other user's JWT to manipulate access rights because LoginId is sealed into the JWT token using the JWT secret key unknown to the client. Before trusting JWT token's claims, below is checked first:
+```
+// Avoid hacker using other user's claims. Check the NTLM/Negotiate login user against the name in the JWT token
+if (context.User.Identity.Name ==
+    jwtToken.Claims.Where(c => c.Type == "name").Select(c => c.Value).SingleOrDefault())
+{
+    context.User.AddIdentity(new ClaimsIdentity(jwtToken.Claims, "UserRoles"));
+}
+```
 ## Setup Claims using JWT
 * User must be first authenticated by NTLM/Negotiate and use user's unique LoginId to retrieve a set of claims from the user's profile stored in DB
 * The authorization claims is then stored in JWT header between transactions until expired
@@ -32,15 +50,6 @@ app.UseAuthentication();
 * The expiry is initially set to 4 hours but can be adjusted. It is set to 2 minutes for testing purpose
 * Note that JWT is solely for authorization and not for authentication. Hence, there is no need to expiry it quickly and force the use of refresh token for security
 * Every transaction is authenticated by NTLM/Negotiate first and then add the claims from JWT
-* Hacker cannot use other user's JWT to manipulate access rights because LoginId is sealed into the JWT token using the JWT secret key. Before adding JWT token's claims, below is checked first:
-```
-// Avoid hacker using other user's claims. Check the login user against the name in the JWT token
-if (context.User.Identity.Name ==
-    jwtToken.Claims.Where(c => c.Type == "name").Select(c => c.Value).SingleOrDefault())
-{
-    context.User.AddIdentity(new ClaimsIdentity(jwtToken.Claims, "UserRoles"));
-}
-```
 ### Extend SwaggerUI to JWT token authentication and custom user claim header
 * in CustomHeaderSwaggerAttribute.cs
 ```
