@@ -29,7 +29,7 @@ app.UseAuthentication();
 * Using the login Id from authentication to search DB for access right per API call may affect performance
 * Caching user access rights on server may limit future scalability, e.g. load balancing, micro-service
 * A promising way is to use Jason Web Token (JWT) headers stored on the client
-### Security condieration
+### Security conderations
 * For using JWT token for authentication as well, we need fast expiring token with long living JWT refresh token
 * We need to store refresh token in DB; validate and update after use and housekeep them
 * As we use NTLM/Negotiate as authentication and JWT only to store user access rights, JWT token can live longer and expiring them is for renewing user access rights, in case they are changed in DB
