@@ -22,7 +22,7 @@
 * The Finance App (X3.Finance) and Banking App (X2.Banking) both subscribed to the PayslipIssued Event. Other App can also subscribe to this event and no need to change the publisher
 * The Banking App then send a BankTransferred Command to the Finance App
 * The Finance App, after receiving both the PayslipIssued and BankTransferred Event/Command, send the PayslipDebited Command back to the Demo App
-* The Demo App, after receiving the PayslipDebited Command, sent out the letter to User and update the letter content & letter send date in the Payslip record in DB
+* The Demo App, after receiving the PayslipDebited Command, sent out the letter to User and update the letter content & letter send date in the Payslip record in DB<br>
 [[/images/saga.drawio.png]]
 * When Run, it will start up 4 Apps
 * 1. The Demo Blazor WASM UI
