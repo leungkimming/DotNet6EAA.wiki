@@ -1,1 +1,225 @@
 # Integration Event Pattern using Service Bus
+## References
+* https://docs.microsoft.com/en-us/dotnet/architecture/microservices/multi-container-microservice-net-applications/integration-event-based-microservice-communications
+* https://docs.particular.net/tutorials/quickstart/tutorial-extending-the-system
+* https://docs.particular.net/tutorials/nservicebus-sagas/1-saga-basics/
+## Introduction
+* To be micro-service friendly, large monolitic applications will be broken down to smaller micro-services, efficiently communicating among themselves thru events and commands
+* Microsoft's demo is using RabbitMQ but recomments a few robust commercial Service Bus platforms:
+* Azure Service Bus - Cloud base, no on-premises
+* MassTransit & Brighter - Open Source without commercial support
+* NServiceBus - Commerical product with demo version. Hence, it is used in this template project
+* NServiceBus has monitoring, retry, recoverability, Scalable, testable, performance matrix, ...
+## Basic Operation
+* Publish and Subscribe Events (Events don't need defined targets)
+* Send and Handle Commands (Commands require defined targets)
+[[/images/CommandEvent.PNG]]
+* Saga pattern - long running workflows
+[[/images/saga.PNG]]
+## Demo Scenario of the project template
+* Refer to the Domain-Event-Pattern wiki, A Payslip is added in the Business Layer and a OnPayslipAddedDomainEvent is raised. MediatR dispatch the event to the OnPayslipAddedDomainEventHandler in the Service Layer
+* The Event Handler publish a PayslipIssue event to NServiceBus (The X4.Platform)
+* The Finance App (X3.Finance) and Banking App (X2.Banking) both subscribed to the PayslipIssued Event. Other App can also subscribe to this event and no need to change the publisher
+* The Banking App then send a BankTransferred Command to the Finance App
+* The Finance App, after receiving both the PayslipIssued and BankTransferred Event/Command, send the PayslipDebited Command back to the Demo App
+* The Demo App, after receiving the PayslipDebited Command, sent out the letter to User and update the letter content & letter send date in the Payslip record in DB
+[[/images/saga.drawio.PNG]]
+* When Run, it will start up 4 Apps
+* 1. The Demo Blazor WASM UI
+* 2. NServerBus Demo Platform Console App, containing a web server for monitoring
+* 3. Banking Console App simulation
+* 4. Finance Console App simulation
+## Coding
+### Create a X1.Messages project containing 1 Event and 2 Commands
+```
+    public class BankTranferred : ICommand
+    {
+        public int UserId { get; set; }
+        public DateTime PayslipDate { get; set; }
+        public decimal Amount { get; set; }
+
+    }
+        public class PayslipDebited : ICommand
+    {
+        public int UserId { get; set; }
+        public DateTime PayslipDate { get; set; }
+        public decimal Amount { get; set; }
+        public string letter { get; set; }
+    }
+        public class PayslipIssued : IEvent
+    {
+        public int UserId { get; set; }
+        public DateTime PayslipDate { get; set; }
+        public decimal Amount { get; set; }
+        public string letter { get; set; }
+
+    }
+```
+### NServiceBus X4.Platform Demo 
+* whole project folder provided by the NServiceBus vendor Particular Software
+* Comment the Particular.PlatformLauncher.Launch(); statement in program.cs if you run out of memory. It will not launch the monitoring web site
+### API project
+* Add NServiceBus nuget
+* in program.cs, inject NServiceBus components
+* Note that unique an endpoint name is defined for all NServiceBus components. e.g. "API"
+```
+builder.Host.UseNServiceBus(context =>
+{
+    var endpointConfiguration = new EndpointConfiguration("API");
+    endpointConfiguration.UseTransport<LearningTransport>();
+    endpointConfiguration.SendFailedMessagesTo("error");
+    endpointConfiguration.AuditProcessedMessagesTo("audit");
+    endpointConfiguration.SendHeartbeatTo("Particular.ServiceControl");
+    var metrics = endpointConfiguration.EnableMetrics();
+    metrics.SendMetricDataToServiceControl("Particular.Monitoring", TimeSpan.FromMilliseconds(500));
+    return endpointConfiguration;
+
+});
+```
+### Service project
+* Reference the Messages project
+* Nuget NServiceBus, NServiceBus.Extensions.Hosting, NServiceBus.Heartbeat, NServiceBus.Metrics.ServiceControl
+* OnPayslipAddedDomainEventHandler
+* This Event Handler handles the OnPayslipAddedDomainEvent dispatched by MediatR
+* Prepare the PayslipIssued Event data and Publish it to NServiceBus
+```
+public async Task Handle(OnPayslipAddedDomainEvent notification, CancellationToken cancellationToken)
+{
+    var Event = new PayslipIssued
+    { 
+        UserId = notification.Payslip.UserId,
+        PayslipDate = notification.Payslip.Date,
+        Amount = notification.Payslip.TotalSalary,
+        letter = $"To: {notification.Payslip.User.Address} \n"
+        + $"Dear {notification.Payslip.User.UserName} \n"
+        + $"Your Salary, amount to {notification.Payslip.TotalSalary} "
+        + $" was debited to your bank on { notification.Payslip.PaymentDate }.\n"
+};
+
+    // Send the command
+    await _messageSession.Publish(Event);
+
+    _log.LogInformation($"Payslip Issued, UserId = {Event.UserId}, " +
+        $"Date {Event.PayslipDate}, " +
+        $"Amount {Event.Amount} to Finance and Bank");
+}
+```
+### Banking App
+* Subscribed to the PayslipIssued Event
+* When receive, ask you to press Enter to simulate bank transfer
+* Then, prepare the BankTranferred Command and Sent to Finance
+```
+public Task Handle(PayslipIssued message, IMessageHandlerContext context)
+{
+    log.Info($"Received PayslipIssued, UserId = {message.UserId}, " +
+        $"Date {message.PayslipDate}, " +
+        $"Amount {message.Amount}. " +
+        $"Press Enter if bank transfer completed...");
+    Console.ReadLine();
+
+    var bankTranferred = new BankTranferred
+    {
+        UserId = message.UserId,
+        PayslipDate = message.PayslipDate,
+        Amount = message.Amount
+    };
+    return context.Send("Finance", bankTranferred);
+}
+```
+### Finance App
+* It implements the Saga pattern
+* First, define the Saga data storage
+```
+public class PayslipPolicyData : ContainSagaData
+{
+    // Saga key to correlate the PayslipIssued and PayslipDebited
+    public string UserPayDate { get; set; }
+
+    // UserId, PayslipDate, letter, Amount are for subsequent processing
+    public int UserId { get; set; }
+    public DateTime PayslipDate { get; set; }
+    public string letter { get; set; }
+    public decimal Amount { get; set; }
+
+    // Two booleans are to indicate when both PayslipIssued and PayslipDebited are received
+    public bool IsPayslipIssued { get; set; }
+    public bool IsPayslipDebited { get; set; }
+}
+```
+* Defines the Saga Policy (logic)
+* Subscribe to both PayslipIssued and PayslipDebited
+* Both can start Saga to simulate random order messaging
+* When receive, upate to Saga Data storage
+```
+public Task Handle(PayslipIssued message, IMessageHandlerContext context)
+{
+    log.Info($"Received Payslip Issue, UserId = {message.UserId}, " +
+        $"Date {message.PayslipDate}, " +
+        $"Amount {message.Amount}. ");
+    Data.IsPayslipIssued = true;
+    Data.UserId = message.UserId;
+    Data.PayslipDate = message.PayslipDate;
+    Data.Amount = message.Amount;
+    Data.letter = message.letter;
+    return ProcessOrder(context);
+}
+public Task Handle(BankTranferred message, IMessageHandlerContext context)
+{
+    log.Info($"Received Bank Transferred, UserId = {message.UserId}, " +
+        $"Date {message.PayslipDate}, " +
+        $"Amount {message.Amount}. ");
+    Data.IsPayslipDebited = true;
+    return ProcessOrder(context);
+}
+```
+* Saga key matching (multi-keys)
+```
+protected override void ConfigureHowToFindSaga(SagaPropertyMapper<PayslipPolicyData> mapper)
+{
+    mapper.MapSaga(sagaData => sagaData.UserPayDate)
+        .ToMessage<BankTranferred>(message => $"{message.UserId}_{message.PayslipDate}")
+        .ToMessage<PayslipIssued>(message => $"{message.UserId}_{message.PayslipDate}");
+}
+```
+* Complete the Saga by sending the PayslipDebited Command to API (the demo App)
+* The PayslipDebited Command contain all Saga Data for updating DB
+```
+private async Task ProcessOrder(IMessageHandlerContext context)
+{
+    if (Data.IsPayslipIssued && Data.IsPayslipDebited)
+    {
+        await context.Send("API", new PayslipDebited()
+        {
+            UserId = Data.UserId,
+            PayslipDate = Data.PayslipDate,
+            Amount = Data.Amount,
+            letter = Data.letter
+        });
+        MarkAsComplete();
+    }
+}
+```
+## Service
+* Subscribe the PayslipDebited command
+* Use the Command Data to get the user and all Payslips
+* Call the user's business method to update the Payslip's letter content and letter sent date
+```
+public async Task Handle(PayslipDebited message, IMessageHandlerContext context)
+{
+    log.Info($"Received PayslipDebited, UserId = {message.UserId}, " +
+        $"Date {message.PayslipDate}, " +
+        $"Amount {message.Amount}. ");
+
+    //await sendLetterService(letter);
+
+    var repository = _unitOfWork.UserRepository();
+    var user = await repository.GetAsyncWithPayslip(_ => _.Id == message.UserId);
+    if (user != null)
+    {
+        user.SendPayslipLetter(message.PayslipDate, message.letter);
+
+        await _unitOfWork.SaveChangesAsync();
+    }
+    return;
+}
+```
