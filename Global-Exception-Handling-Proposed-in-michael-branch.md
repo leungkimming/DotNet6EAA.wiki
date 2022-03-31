@@ -1,13 +1,13 @@
 # Global Exception Handling Proposed.
 ## Design
-1. Developers cannot access production servers. The only way to received exception notification is thru SolarWinds. SolarWinds captures Windows Server's Event logs. Hence, our standard is to send all warnings & errors to Windows event log.
-2. Define meaningful custom exceptions (e.g. PayslipPayMonthAlreadyExist). Try catch expected exceptions and throw custom exceptions as appropriate. Let unexpected exception bubble up. 
-3. We use Windows event log "Application" and event source ".NET Runtime", such that we don't need to configure all servers.
-4. We can use Event ID from 1 to 32767. Except 9998 & 9999 is reserved for unexpected errors, each application should be assigned a unique range.
-5. In the API layer, define a middleware "ErrorHandler" to catch all exceptions and do triage. After triaged and handled, the exception pipeline will stop further exception handling.
-<br>a. for expected business exceptions (e.g. PayslipPayMonthAlreadyExist), return a meaningful description to user and write a warning event log
-<br>b. for unexpected exception (e.g. null reference), return something like "Service temporarily interrupted. Please retry. If the error persists, please call IT Help Desk" and write an 9998 event log with stack trace.
-6. In the API layer, define a "ErrorController" for UseExceptionHandler to catch exceptions the middleware ErrorHandle failed to catch. Return similar message to user like 5.b and write an 9999 event log with stack trace.
+* Developers cannot access production servers. The only way to received exception notification is thru SolarWinds. SolarWinds captures Windows Server's Event logs. Hence, our standard is to send all warnings & errors to Windows event log.
+* Define meaningful custom exceptions (e.g. PayslipPayMonthAlreadyExist). Try catch expected exceptions and throw custom exceptions as appropriate. Let unexpected exception bubble up. 
+* We use Windows event log "Application" and event source ".NET Runtime", such that we don't need to configure all servers.
+* We can use Event ID from 1 to 32767. Except 9998 & 9999 is reserved for unexpected errors, each application should be assigned a unique range.
+* In the API layer, define a middleware "ErrorHandler" to catch all exceptions and do triage. After triaged and handled, the exception pipeline will stop further exception handling.
+    * for expected business exceptions (e.g. PayslipPayMonthAlreadyExist), return a meaningful description to user and write a warning event log
+    * for unexpected exception (e.g. null reference), return something like "Service temporarily interrupted. Please retry. If the error persists, please call IT Help Desk" and write an 9998 event log with stack trace.
+* In the API layer, define a "ErrorController" for UseExceptionHandler to catch exceptions the middleware ErrorHandle failed to catch. Return similar message to user like 5.b and write an 9999 event log with stack trace.
 ## Implementation
 * below exception pipeline (route from request to endpoint and back to response) is extracted from Microsoft document:
 * https://docs.microsoft.com/en-us/aspnet/core/fundamentals/middleware/?view=aspnetcore-6.0 <br>

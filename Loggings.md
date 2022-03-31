@@ -4,7 +4,7 @@
 ```
 * You may log as many as possible for debugging / troubleshooting during development
 * You may forget to remove these logging when release to production
-* Logs can easily be access by unauthorized person
+* Logs can easily be accessed by unauthorized person
 ## IIS log
 * It is relatively safe as it only expose the user's login ID, URL, data/time of access & result
 * https://docs.microsoft.com/en-us/iis/configuration/system.webserver/httplogging
@@ -29,7 +29,7 @@ public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
 - Below is very dangerous. MUST put in under NON-PRODUCTION
 ```
 ```
-if (app.Environment.IsDevelopment() || builder.Environment.IsEnvironment("SpecFlow"))
+if (app.Environment.IsDevelopment())
 {
     services.AddHttpLogging(logging =>
     {

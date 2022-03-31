@@ -39,24 +39,24 @@
 ```
 ## Controllers -> return error to Blazor client
 ```
-            AddUserResponse response;
-            try
-            {
-                response = await _service.AddNewAsync(request);
-            } catch (UserAlreadyExistException ex)
-            {
-                return BadRequest(ex.Message);
-            }
-            return Ok(response);
+AddUserResponse response;
+try
+{
+    response = await _service.AddNewAsync(request);
+} catch (UserAlreadyExistException ex)
+{
+    return BadRequest(ex.Message);
+}
+return Ok(response);
 ```
 ## Blazor page to handle exception
 ```
-        var result = await Http.PostAsJsonAsync("users", _newuser);
-        if (result.IsSuccessStatusCode)
-        {
-            AddUserResponse response = await result.Content.ReadFromJsonAsync<AddUserResponse>();
-            _message = "Created ID:" + response.Id;
-        } else {
-            _message = "Error: " + await result.Content.ReadAsStringAsync();
-        }
+var result = await Http.PostAsJsonAsync("users", _newuser);
+if (result.IsSuccessStatusCode)
+{
+    AddUserResponse response = await result.Content.ReadFromJsonAsync<AddUserResponse>();
+    _message = "Created ID:" + response.Id;
+} else {
+    _message = "Error: " + await result.Content.ReadAsStringAsync();
+}
 ```

@@ -25,10 +25,10 @@
 * The Demo App, after receiving the PayslipDebited Command, sent out the letter to User and update the letter content & letter send date in the Payslip record in DB<br>
 [[/images/saga.drawio.png]]
 * When Run, it will start up 4 Apps
-* 1. The Demo Blazor WASM UI
-* 2. NServerBus Demo Platform Console App, containing a web server for monitoring
-* 3. Banking Console App simulation
-* 4. Finance Console App simulation
+    * 1. The Demo Blazor WASM UI
+    * 2. NServerBus Demo Platform Console App, containing a web server for monitoring
+    * 3. Banking Console App simulation
+    * 4. Finance Console App simulation
 ## Coding
 ### Create a X1.Messages project containing 1 Event and 2 Commands
 ```

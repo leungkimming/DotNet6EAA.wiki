@@ -3,7 +3,7 @@
 * Each layer should have its own validation and should not trust data from other layers and users
 ## Validation in Client UI
 * Client should implement cosmatic validation, such as type, range and null
-* Client should not implement business rule validation, unless using a library common to both Client and Backend. Otherwise, UI and backend rules will later become outsync
+* Client should not implement business rule validation, unless using a library shared between Client and Backend. Otherwise, UI and backend rules will later become out of sync
 * Define DTO for API Request and apply Annotation validations
 ```
 public class AddPayslipRequest
