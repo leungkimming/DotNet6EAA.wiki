@@ -4,7 +4,7 @@
 ## Introduction
 * To be micro-service friendly, large monolitic applications will be broken down to smaller micro-services, efficiently communicating among themselves thru events and commands
 ## Service Bus Product Selection
-* Microsoft's demo is using RabbitMQ but it recomments a few robust Service Bus platforms:
+* Microsoft's demo is using RabbitMQ but it recomments a few robust Service Bus platforms for production use:
     * Azure Service Bus - Cloud base, no on-premises
     * MassTransit - Open Source without commercial support (https://masstransit-project.com/)
     * Brighter - Open Source without commercial support (https://www.goparamore.io/)
