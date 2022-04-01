@@ -13,11 +13,13 @@
 ## NServiceBus Basics
 * https://docs.particular.net/platform/
 * [[/images/architecture.PNG]]
-* It is a completely distributed design suitable for micro-service implementation
+* It is a truely distributed design suitable for micro-service implementation
 * NServiceBus is not a centralize platform like BizTalk.
 * Each Applicaiton (or Micro-service) contains its own NServiceBus Engine. As long as the SQL is working, they can still send and receive messages even if all interfacing applications are out of service
 * Each NServiceBus Engine can have one or more Endpoints (more Endpoints allow concurrency)
 * Each Endpoint can implement one or more Message "Send" or Message "Receive" handles
+* There is <b>NO</b> direct communication between Applications
+* Each NServiceBus Engine uses its pool account to connect to SQL Server DB to send/receive messages
 ## Basic Operation
 * Publish and Subscribe Events (Events don't need defined targets)
 * Send and Handle Commands (Commands require defined targets)
