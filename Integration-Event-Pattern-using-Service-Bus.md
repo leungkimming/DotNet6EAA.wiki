@@ -12,7 +12,7 @@
 * NServiceBus has monitoring, retry, recoverability, Scalable, testable, performance matrix, ...
 ## NServiceBus Basics
 * https://docs.particular.net/platform/
-[[/images/architecture-overview.svg]]
+* [[/images/architecture.PNG]]
 ## Basic Operation
 * Publish and Subscribe Events (Events don't need defined targets)
 * Send and Handle Commands (Commands require defined targets)
