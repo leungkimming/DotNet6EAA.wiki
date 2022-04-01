@@ -10,6 +10,9 @@
 * MassTransit & Brighter - Open Source without commercial support
 * NServiceBus - Commerical product with demo version. Hence, it is used in this template project
 * NServiceBus has monitoring, retry, recoverability, Scalable, testable, performance matrix, ...
+## NServiceBus Basics
+* https://docs.particular.net/platform/
+[[/images/architecture-overview.svg]]
 ## Basic Operation
 * Publish and Subscribe Events (Events don't need defined targets)
 * Send and Handle Commands (Commands require defined targets)
@@ -223,3 +226,69 @@ public async Task Handle(PayslipDebited message, IMessageHandlerContext context)
     return;
 }
 ```
+## Send and Callback
+* https://docs.particular.net/nservicebus/messaging/callbacks
+```
+var message = new Message();
+var response = await endpoint.Request<ResponseMessage>(message)
+    .ConfigureAwait(false);
+log.Info($"Callback received with response:{response.Property}");
+
+public class Handler :
+    IHandleMessages<Message>
+{
+    public Task Handle(Message message, IMessageHandlerContext context)
+    {
+        var responseMessage = new ResponseMessage
+        {
+            Property = "PropertyValue"
+        };
+        return context.Reply(responseMessage);
+    }
+}
+```
+## Consistency
+* Unit of Work, Two Phase Commit & Eventual Consistency
+* Unit of Work & Two Phases Commit is not suitable for long living workflow among multiple system with isolated DB
+* Eventual Consistence is suitable for workflow transactions.
+* NService Bus has the "Outbox" feature, using Two Phases Commit to guarantee that each message is processed once and only once
+```
+var transport = endpointConfiguration.UseTransport<SqlServerTransport>();
+transport.ConnectionString("connectionString");
+
+var outboxSettings = endpointConfiguration.EnableOutbox();
+
+outboxSettings.UseTransactionScope();
+// or
+outboxSettings.UsePessimisticConcurrencyControl();
+// or
+outboxSettings.UseTransactionScope(IsolationLevel.RepeatableRead);
+// or
+outboxSettings.TransactionIsolationLevel(System.Data.IsolationLevel.RepeatableRead);
+```
+* https://docs.particular.net/nservicebus/outbox/
+* https://docs.particular.net/persistence/sql/outbox
+## Security
+### Securing access to the NServiceBus Monitoring
+* https://docs.particular.net/servicecontrol/securing-servicecontrol
+### Securing the underlying Persistence and Transport (if SQL Server is chosen)
+* https://docs.microsoft.com/en-us/previous-versions/dotnet/framework/data/adonet/sql/overview-of-sql-server-security
+* https://docs.microsoft.com/en-us/sql/relational-databases/security/encryption/sql-server-encryption?view=sql-server-ver15
+### Securing Messages via Encryption
+* Message Property Encryption https://docs.particular.net/nservicebus/security/property-encryption
+* Message Body Encryption https://docs.particular.net/nservicebus/security/body-encryption
+* Generate secret key https://docs.particular.net/nservicebus/security/generating-encryption-keys
+```
+using (var rijndael = System.Security.Cryptography.Rijndael.Create())
+{
+    rijndael.GenerateKey();
+    var key = Convert.ToBase64String(rijndael.Key);
+    Console.WriteLine(key);
+}
+```
+* References
+    * https://blog.hildenco.com/2017/09/adding-generic-security-validation-to.html
+    * https://www.bradjolicoeur.com/Article/nsb-features-message-encryption
+    * Custom Authorization
+## Best Practices
+* https://docs.particular.net/nservicebus/best-practices
