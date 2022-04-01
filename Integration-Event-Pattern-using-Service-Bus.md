@@ -13,6 +13,11 @@
 ## NServiceBus Basics
 * https://docs.particular.net/platform/
 * [[/images/architecture.PNG]]
+* It is a completely distributed design suitable for micro-service implementation
+* NServiceBus is not a centralize platform like BizTalk.
+* Each Applicaiton (or Micro-service) contains its own NServiceBus Engine. As long as the SQL is working, they can still send and receive messages even if all interfacing applications are out of service
+* Each NServiceBus Engine can have one or more Endpoints (more Endpoints allow concurrency)
+* Each Endpoint can implement one or more Message "Send" or Message "Receive" handles
 ## Basic Operation
 * Publish and Subscribe Events (Events don't need defined targets)
 * Send and Handle Commands (Commands require defined targets)
@@ -269,6 +274,17 @@ outboxSettings.TransactionIsolationLevel(System.Data.IsolationLevel.RepeatableRe
 * https://docs.particular.net/nservicebus/outbox/
 * https://docs.particular.net/persistence/sql/outbox
 ## Security
+* Referring to the NServiceBus Architecture above, there is NO direct communication between Applications
+* Each NServiceBus Engine uses its pool account to connect to SQL Server DB to send/receive messages
+* Hence, NServiceBus solely relies on SQL Server authentication/authorization
+* e.g. Applications #1, #3 & #5 share a SQL DB while Applications #2 & #4 share another SQL DB
+* Applications #1, #3 & #5 cannot exchange messages with Applications #2 & #4
+* Develope, UAT, Production DB networks are completely isolated
+### Message Authorization
+* Sender and Receiver need to agree upon how to authorize and validate message contents
+* It is no difference from file based interfacing between systems
+* You might process some records but reject some records
+* Applying message annotation validation: https://github.com/NServiceBusExtensions/NServiceBus.Validation
 ### Securing access to the NServiceBus Monitoring
 * https://docs.particular.net/servicecontrol/securing-servicecontrol
 ### Securing the underlying Persistence and Transport (if SQL Server is chosen)
@@ -286,9 +302,11 @@ using (var rijndael = System.Security.Cryptography.Rijndael.Create())
     Console.WriteLine(key);
 }
 ```
-* References
+* Related references
     * https://blog.hildenco.com/2017/09/adding-generic-security-validation-to.html
     * https://www.bradjolicoeur.com/Article/nsb-features-message-encryption
-    * Custom Authorization
 ## Best Practices
 * https://docs.particular.net/nservicebus/best-practices
+## Advance topics
+* Message Mutators (manipulate message in the pipeline) https://docs.particular.net/samples/messagemutators/
+* Pipeline Extension: https://docs.particular.net/nservicebus/pipeline/
