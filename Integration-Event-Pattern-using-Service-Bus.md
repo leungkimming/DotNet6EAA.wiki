@@ -11,8 +11,8 @@
 * NServiceBus - Commerical product with demo version. Hence, it is used in this template project
 * NServiceBus has monitoring, retry, recoverability, Scalable, testable, performance matrix, ...
 ## NServiceBus Basics
-* https://docs.particular.net/platform/
-* [[/images/architecture.PNG]]
+* https://docs.particular.net/platform/ 
+[[/images/architecture.PNG]]
 * It is a truely distributed design suitable for micro-service implementation
 * NServiceBus is not a centralize platform like BizTalk.
 * Each Applicaiton (or Micro-service) contains its own NServiceBus Engine. As long as the SQL is working, they can still send and receive messages even if all interfacing applications are out of service
@@ -256,7 +256,7 @@ public class Handler :
 ```
 ## Consistency
 ### Unit of Work, Two Phase Commit & Eventual Consistency
-* Unit of Work & Two Phases Commit is not suitable for long living workflow among multiple system with isolated DB
+* Unit of Work & Two Phases Commit is not suitable for long living workflow among multiple systems with isolated DB
 * Eventual Consistence is suitable for workflow transactions.
 * NService Bus has the "Outbox" feature, using Two Phases Commit to guarantee that each message is processed once and only once
 ```
