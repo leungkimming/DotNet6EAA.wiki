@@ -290,6 +290,7 @@ outboxSettings.TransactionIsolationLevel(System.Data.IsolationLevel.RepeatableRe
 * Each endpoint should also have permissions to insert rows to audit and error queue tables.
 * Multi-schema configuration can be used to manage fine-grained access control to various database objects used by the endpoint, including its queue tables.
 * To deploy an App to production, we need to grant access rights to SQL message queues (SQL tables)
+* References: https://docs.particular.net/transports/sql/
 ### Message Authorization
 * Sender and Receiver can agree upon the authorization and validation of message contents
 * It is no difference from file based interfacing between systems
