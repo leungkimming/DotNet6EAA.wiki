@@ -275,15 +275,23 @@ outboxSettings.TransactionIsolationLevel(System.Data.IsolationLevel.RepeatableRe
 ```
 * https://docs.particular.net/nservicebus/outbox/
 * https://docs.particular.net/persistence/sql/outbox
-## Security
+## Security per DB instance (per Connection String)
 * Referring to the NServiceBus Architecture above, there is NO direct communication between Applications
 * Each NServiceBus Engine uses its pool account to connect to SQL Server DB to send/receive messages
 * Hence, NServiceBus solely relies on SQL Server authentication/authorization
-* e.g. Applications #1, #3 & #5 share a SQL DB while Applications #2 & #4 share another SQL DB
+* E.g. We can create 2 isolated NServiceBus Architectures
+* Applications #1, #3 & #5 share a SQL DB while Applications #2 & #4 share another SQL DB
 * Applications #1, #3 & #5 cannot exchange messages with Applications #2 & #4
+* In this case, Operation will need to manage 2 independent NServiceBus Monitoring services
 * Needless to mention that Develope, UAT, Production SQL DB networks are completely isolated
+### Security per message queue
+* Normally, there should be ONE single NServiceBus architecture in Production and use fine-grained access control on message queues
+* Each endpoint should use a dedicated IIS Pool Account/Batch AD account with SELECT and DELETE permissions on its input queue tables and INSERT permission on input queue tables of endpoints it sends messages to.
+* Each endpoint should also have permissions to insert rows to audit and error queue tables.
+* Multi-schema configuration can be used to manage fine-grained access control to various database objects used by the endpoint, including its queue tables.
+* To deploy an App to production, we need to grant access rights to SQL message queues (SQL tables)
 ### Message Authorization
-* Sender and Receiver need to agree upon how to authorize and validate message contents
+* Sender and Receiver can agree upon the authorization and validation of message contents
 * It is no difference from file based interfacing between systems
 * You might process some records but reject some records
 * Applying message annotation validation: https://github.com/NServiceBusExtensions/NServiceBus.Validation
@@ -293,6 +301,7 @@ outboxSettings.TransactionIsolationLevel(System.Data.IsolationLevel.RepeatableRe
 * https://docs.microsoft.com/en-us/previous-versions/dotnet/framework/data/adonet/sql/overview-of-sql-server-security
 * https://docs.microsoft.com/en-us/sql/relational-databases/security/encryption/sql-server-encryption?view=sql-server-ver15
 ### Securing Messages via Encryption
+* In case a message contains confidential data, we can implement encryption as an additional security control 
 * Message Property Encryption https://docs.particular.net/nservicebus/security/property-encryption
 * Message Body Encryption https://docs.particular.net/nservicebus/security/body-encryption
 * Generate secret key https://docs.particular.net/nservicebus/security/generating-encryption-keys
