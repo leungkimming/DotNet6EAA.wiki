@@ -1,15 +1,16 @@
 # Integration Event Pattern using Service Bus
 ## References
 * https://docs.microsoft.com/en-us/dotnet/architecture/microservices/multi-container-microservice-net-applications/integration-event-based-microservice-communications
-* https://docs.particular.net/tutorials/quickstart/tutorial-extending-the-system
-* https://docs.particular.net/tutorials/nservicebus-sagas/1-saga-basics/
 ## Introduction
 * To be micro-service friendly, large monolitic applications will be broken down to smaller micro-services, efficiently communicating among themselves thru events and commands
-* Microsoft's demo is using RabbitMQ but recomments a few robust commercial Service Bus platforms:
-* Azure Service Bus - Cloud base, no on-premises
-* MassTransit & Brighter - Open Source without commercial support
-* NServiceBus - Commerical product with demo version. Hence, it is used in this template project
-* NServiceBus has monitoring, retry, recoverability, Scalable, testable, performance matrix, ...
+## Service Bus Production Selection
+* Microsoft's demo is using RabbitMQ but it recomments a few robust Service Bus platforms:
+    * Azure Service Bus - Cloud base, no on-premises
+    * MassTransit - Open Source without commercial support (https://masstransit-project.com/)
+    * Brighter - Open Source without commercial support (https://www.goparamore.io/)
+    * NServiceBus - Commerical product with demo version. (https://particular.net/nservicebus)
+* Hence, NServiceBus is selected in this template project
+* NServiceBus has monitoring, retry, recoverability, Scalable, testable, performance matrix, and more...
 ## NServiceBus Basics
 * https://docs.particular.net/platform/ 
 [[/images/architecture.PNG]]
@@ -26,6 +27,9 @@
 [[/images/CommandEvent.PNG]]
 * Saga pattern - long running workflows
 [[/images/saga.PNG]]
+## Quick Start Tutorial:
+* https://docs.particular.net/tutorials/quickstart/tutorial-extending-the-system
+* https://docs.particular.net/tutorials/nservicebus-sagas/1-saga-basics/
 ## Demo Scenario of the project template
 * Refer to the Domain-Event-Pattern wiki, A Payslip is added in the Business Layer and a OnPayslipAddedDomainEvent is raised. MediatR dispatch the event to the OnPayslipAddedDomainEventHandler in the Service Layer
 * The Event Handler publish a PayslipIssue event to NServiceBus (The X4.Platform)
