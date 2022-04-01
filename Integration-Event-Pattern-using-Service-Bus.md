@@ -275,7 +275,8 @@ outboxSettings.TransactionIsolationLevel(System.Data.IsolationLevel.RepeatableRe
 ```
 * https://docs.particular.net/nservicebus/outbox/
 * https://docs.particular.net/persistence/sql/outbox
-## Security per DB instance (per Connection String)
+## Security
+### Security per DB instance (per Connection String)
 * Referring to the NServiceBus Architecture above, there is NO direct communication between Applications
 * Each NServiceBus Engine uses its pool account to connect to SQL Server DB to send/receive messages
 * Hence, NServiceBus solely relies on SQL Server authentication/authorization
