@@ -324,6 +324,25 @@ using (var rijndael = System.Security.Cryptography.Rijndael.Create())
     * https://www.bradjolicoeur.com/Article/nsb-features-message-encryption
 ## Best Practices
 * https://docs.particular.net/nservicebus/best-practices
+## Monitoring Samples of this Template Project
+* Endpoint Heartbeat<br>
+[[/images/N1.PNG]]
+* Manage Endpoints<br>
+[[/images/N2.PNG]]
+* Serviec Pulse<br>
+[[/images/N3.PNG]]
+* Failed Messages & Retry<br>
+[[/images/N4.PNG]]
+* Failed Message StackTrace<br>
+[[/images/N5.PNG]]
+* Failed Message Body<br>
+[[/images/N6.PNG]]
+* Service Insight Flow Diagram<br>
+[[/images/N7.PNG]]
+* Service Insight Sequence Diagram<br>
+[[/images/N8.PNG]]
+* Service Insight Saga Diagram<br>
+[[/images/N9.PNG]]
 ## Advance topics
 * Message Mutators (manipulate message in the pipeline) https://docs.particular.net/samples/messagemutators/
 * Pipeline Extension: https://docs.particular.net/nservicebus/pipeline/
