@@ -38,7 +38,7 @@
 ## Steps to Enable NServiceBus in project template
 ```diff
 - Warning! NServiceBus requires Commercial License
-- Hence, all related codes are commended
+- Hence, all related codes are commented out
 - Follow below steps to enable NServiceBus for evaluation
 - For production use, raise a request to acquire a valid Commercial License
 ```
