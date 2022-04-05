@@ -35,6 +35,20 @@
 ## Quick Start Tutorial:
 * https://docs.particular.net/tutorials/quickstart/tutorial-extending-the-system
 * https://docs.particular.net/tutorials/nservicebus-sagas/1-saga-basics/
+## Steps to Enable NServiceBus in project template
+```diff
+- Warning! NServiceBus requires Commercial License
+- Hence, all related codes are commended
+- Follow below steps to enable NServiceBus for evaluation
+- For production use, raise a request to acquire a valid Commercial License
+```
+* In the solution file, uncomment the 4 projects X1.Messages, X2.Banking, X3.Finance & X4.Platform
+* In P1.API.csproj, uncomment the whole ItemGroup related to NServiceBus
+* In P2.Service.csproj, uncomment the whole ItemGroup related to NServiceBus
+* In Program.cs, uncomment the 2 using statements and builder.Host.UseNServiceBus
+* In PayslipDebitedHandler_bus.cs, uncomment all lines
+* In OnPayslipAddedDomainEventHandler.cs, comment all lines
+* Configure startup project to multiple: API, Banking, Finance & Platform
 ## Demo Scenario of the project template
 * Refer to the Domain-Event-Pattern wiki, A Payslip is added in the Business Layer and a OnPayslipAddedDomainEvent is raised. MediatR dispatch the event to the OnPayslipAddedDomainEventHandler in the Service Layer
 * The Event Handler publish a PayslipIssue event to NServiceBus (The X4.Platform)
@@ -351,3 +365,5 @@ using (var rijndael = System.Security.Cryptography.Rijndael.Create())
 ## Advance topics
 * Message Mutators (manipulate message in the pipeline) https://docs.particular.net/samples/messagemutators/
 * Pipeline Extension: https://docs.particular.net/nservicebus/pipeline/
+* https://dahan30.rssing.com/chan-11340421/all_p1.html
+* https://social.technet.microsoft.com/wiki/contents/articles/20096.integration-product-options-on-the-microsoft-platform.aspx
