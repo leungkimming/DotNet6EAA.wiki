@@ -1,0 +1,1 @@
+# Add Antiforgery Token Validation
