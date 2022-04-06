@@ -174,7 +174,7 @@ public List<Claim> GetUserClaims(string userId)
 * Define a Login API Controller
 * In client (illustrate below), all Login first before calling other APIs
 * NTLM/Negotiate is required first. Login is just to obtain the access rights
-* Hence, no [Authoire] attributes, all authenticated users are allowed to login
+* Hence, no [Authorize] attributes, all authenticated users are allowed to login
 * The return is the JWT token. Before calling othe APIs, add the return token to Http request header
 * recall that the ValidateRefreshJTWToken will return valid token or else give you a refreshed one with up-to-date user claims from DB
 * refresh only when expired (default is 4 hours). Won't slow down due to frequent DB access
@@ -288,25 +288,24 @@ protected override Task HandleRequirementAsync(AuthorizationHandlerContext conte
     {
         // Avoid hacker using other user's claims. Check the login user against the name in the JWT token
         if (context.User.Identity.Name ==
-            jwtToken.Claims.Where(c => c.Type == "name").Select(c => c.Value).SingleOrDefault())
+            jwtToken.Claims.Where(c => c.Type == ClaimTypes.Name).Select(c => c.Value).SingleOrDefault())
         {
-            context.User.AddIdentity(new ClaimsIdentity(jwtToken.Claims, "UserRoles"));
+            Array.ForEach(jwtToken.Claims.Where(c => c.Type == ClaimTypes.Role)
+                .ToArray(), c => ((ClaimsIdentity)context.User.Identity).AddClaim(c));
         }
     }
 
     ClaimsPrincipal? userIdentity = context.User;
-    if (userIdentity == null) return Task.CompletedTask;
+    if (userIdentity == null) return Task.CompletedTask; //Unauthorized anonymous user
 
-    IEnumerable<Claim>? userClaims = userIdentity.Claims.Where(c => (c.Type == "role" || c.Type == ClaimTypes.Role));
-    if (userClaims == null) return Task.CompletedTask;
-    if (userClaims.Count() == 0) return Task.CompletedTask;
+    IEnumerable<Claim>? userClaims = userIdentity.Claims.Where(c => c.Type == ClaimTypes.Role);
 
     foreach (Claim claim in userClaims)
     {
         accessCodes += claim.Value + "/";
     }
 
-    if (accessCodes.Contains(requirement.Role)) // || accessCodes.Contains("**99"))
+    if (accessCodes.Contains(requirement.Role))
     {
         context.Succeed(requirement);
     }
@@ -328,7 +327,8 @@ public async Task HandleAsync(
     {
         if (policyAuthorizationResult.AuthorizationFailure.FailedRequirements.Any(requirement => requirement is AccessCodeRequirement))
         {
-            AccessCodeRequirement req = (AccessCodeRequirement)authorizationPolicy.Requirements[0];
+            AccessCodeRequirement req = (AccessCodeRequirement)authorizationPolicy.Requirements
+                .Where(requirement => requirement is AccessCodeRequirement).FirstOrDefault();
 
             string _message = String.Format(@"User Id ""{0}"" ""{1}"" to resource ""{2}"" denied, missing access code ""{3}""", 
             httpContext.User.Identity.Name,
