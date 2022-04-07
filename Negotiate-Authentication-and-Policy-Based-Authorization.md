@@ -1,4 +1,4 @@
-# Negotiate/NTLM Authentication and Policy-Based Authorization with JWT
+# Negotiate/NTLM Authentication and Policy-Based Authorization with JWE (JSON Web Encrypted)
 ## Negotiate/NTLM Authentication
 * We keep both NTLM & Negotiate for Authentication in Production
 * in development, we use only Negotiate because IIS express doesn't support both
@@ -27,24 +27,18 @@ if (app.Environment.IsDevelopment() || builder.Environment.IsEnvironment("SpecFl
 
 app.UseAuthentication();
 ```
-* in all Controllers, default to Negotiate authentication scheme
-```
-[ApiController]
-[Route("Login")]
-[Authorize(AuthenticationSchemes = NegotiateDefaults.AuthenticationScheme)]
-```
 ## Authorization considerations:
 ### Caching user access rights
 * Using the login Id from authentication to search DB for access right per API call may affect performance
 * Caching user access rights on server may limit future scalability, e.g. load balancing, micro-service
-* A promising way is to use Jason Web Token (JWT) headers stored on the client
+* A promising way is to use Jason Web Encrypted (JWE) headers stored on the client
 ### Security conderations
-* For using JWT token for authentication as well, we need fast expiring token with long living JWT refresh token
+* For using JWE token for authentication as well, we need fast expiring token with long living JWE refresh token
 * We need to store refresh token in DB; validate and update after use and housekeep them
-* As we use NTLM/Negotiate as authentication and JWT only to store user access rights, JWT token can live longer and expiring them is for renewing user access rights, in case they are changed in DB
-* Hacker cannot use other user's JWT to manipulate access rights because LoginId is sealed into the JWT token using the JWT secret key unknown to the client. Before trusting JWT token's claims, below is checked first:
+* As we use NTLM/Negotiate as authentication and JWE only to store user access rights, JWE token can live longer and expiring them is for renewing user access rights, in case they are changed in DB
+* Hacker cannot use other user's JWE to manipulate access rights because LoginId is sealed into the JWE token using the JWE secret key unknown to the client. Before trusting JWE token's claims, below is checked first:
 ```
-// Avoid hacker using other user's claims. Check the NTLM/Negotiate login user against the name in the JWT token
+// Avoid hacker using other user's claims. Check the NTLM/Negotiate login user against the name in the JWE token
 if (context.User.Identity.Name ==
     jwtToken.Claims.Where(c => c.Type == ClaimTypes.Name).Select(c => c.Value).SingleOrDefault())
 {
@@ -52,14 +46,21 @@ if (context.User.Identity.Name ==
         .ToArray(), c => ((ClaimsIdentity)context.User.Identity).AddClaim(c));
 }
 ```
-## Setup Claims using JWT
+## Setup Claims using JWE
 * User must be first authenticated by NTLM/Negotiate and use user's unique LoginId to retrieve a set of claims from the user's profile stored in DB
-* The authorization claims is then stored in JWT header between transactions until expired
+* The authorization claims is then stored in JWE header between transactions until expired
+* Besides claims, user profile data, such as staff Id, can be store in Claims
 * Upon expiry, the claims will be refreshed from DB again, in case there are changes
-* Before expiry, the JWT header can be removed to force a refresh
+* Before expiry, the JWE header can be removed to force a refresh
 * The expiry is initially set to 4 hours but can be adjusted. It is set to 2 minutes for testing purpose
-* Note that JWT is solely for authorization and not for authentication. Hence, there is no need to expiry it quickly and force the use of refresh token for security
-* Every transaction is authenticated by NTLM/Negotiate first and then add the claims from JWT
+* Note that JWE is solely for authorization and not for authentication. Hence, there is no need to expiry it quickly and force the use of refresh token for security
+* Every transaction is authenticated by NTLM/Negotiate first and then add the claims from JWE
+### JWE Security
+* There are two types of JWT.
+* JSON Web Token (JWT) - base64 encoded data with signature of the content
+* JSON Web Encryption (JWE) - encrypted data with signature of the content
+* You can use Swagger UI to copy the JWE and use online base64 decoder to try out
+* For JWE, we need to provide two keys - encryption key and signing key
 ### Extend SwaggerUI to JWT token authentication and custom user claim header
 * in CustomHeaderSwaggerAttribute.cs
 ```
@@ -114,11 +115,13 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 ```
-### Add required JWT components
-* in appsettings.json, add secret jwt signing key
+### Add required JWE components
+* in appsettings.json, define signing and encryption key
+* Warning, encryption key must be 16 characters
 ```
   "JwtConfig": {
-    "Secret": "ijurkbdlhmklqacwqzdxmkkhvqowlyqa"
+    "SigningKey": "ijurkbdlhmklqacwqzdxmkkhvqowlyqa",
+    "EncryptKey": "wVC819Hc88fG9sDe"
   } //https://www.browserling.com/tools/random-string
 
 ```
@@ -153,16 +156,14 @@ public class AuthResult
 ```
 public interface IJWTUtil
 {
-    // Constructor will first obtain the jwt secret from appsetting.json
+    // Constructor will first setup the jwt keys from appsetting.json
 
-    // get jwt token from Http request header, call ValidateToken
-    // if valid, return the old jwt token
-    // else return a Refreshed token
-    public AuthResult ValidateRefreshJTWToken(HttpRequest request, string userId, List<Claim> claims);
-
-    // validate the jwt token in Http request header
-    // if valid, return the decoded token and the encoded token
+    // validate the JWE token in Http request header
+    // if valid, return the decrypted & decoded token and the original encrypted token in the header
     public bool ValidateToken(HttpRequest request, out JwtSecurityToken jwtToken, out string token);
+
+    // generate JWE token using login Id and claims
+    public AuthResult GenerateJwtToken(string user, List<Claim> claims);
 }
 ```
 * in program.cs, add to DI
@@ -170,6 +171,8 @@ public interface IJWTUtil
 builder.Services.AddSingleton<IJWTUtil, JWTUtil>();
 ```
 * In Service layer, get all user's claim from DB. This template just hardcode for demo
+* Other user's profile data can be stored in ClaimsTypes.UserData
+* Because it is JSON Web Encryption (JWE), user profile data is encrypted and being protected
 ```
 public List<Claim> GetUserClaims(string userId)
 {
@@ -177,37 +180,48 @@ public List<Claim> GetUserClaims(string userId)
         new Claim(ClaimTypes.Name, userId),
         new Claim(ClaimTypes.Role, "AA01"),
         new Claim(ClaimTypes.Role, "AB01"),
-        new Claim(ClaimTypes.Role, "AC01")
+        new Claim(ClaimTypes.Role, "AC01"),
+        new Claim(ClaimTypes.UserData, "{StaffId=41776"),
+        new Claim(ClaimTypes.UserData, "{Section=DIA"),
+        new Claim(ClaimTypes.UserData, "{DateJoin=20220406")
     };
 }
 ```
 * Define a Login API Controller
 * In client (illustrate below), all Login first before calling other APIs
 * NTLM/Negotiate is required first. Login is just to obtain the access rights
-* Hence, no [Authorize] attributes, all authenticated users are allowed to login
-* The return is the JWT token. Before calling othe APIs, add the return token to Http request header
-* recall that the ValidateRefreshJTWToken will return valid token or else give you a refreshed one with up-to-date user claims from DB
-* refresh only when expired (default is 4 hours). Won't slow down due to frequent DB access
+* Hence, no [Authorize] attributes, all authenticated users are allowed to login. The return is the JWE token. 
+* Before calling other APIs, add the return token to Http request header
+* First, validate the token, if still valid, extract the claims and user profile data for use, then return the original JWE
+* If expired, retrieve up-to-date user claims from DB and generate a new JWE
+* Refresh only when expired (default is 4 hours). Won't slow down due to frequent DB access
 ```
 [ApiController]
 [Route("Login")]
-[Authorize(AuthenticationSchemes = NegotiateDefaults.AuthenticationScheme)]
 public class LoginController : ControllerBase
 {
 ...
-    [HttpGet]
-    public AuthResult Get()
+    [HttpGet(Name = "Login")]
+    public async Task<IActionResult> Get()
     {
-        AuthResult authResult;
-
+...
         if (HttpContext.User.Identity.Name == "" || HttpContext.User.Identity.Name == null) {
-            throw new InvalidUserException();
+            throw new InvalidUserException(); // Negotiate authentication is mandatory
         }
 
-        var claims = _service.GetUserClaims(HttpContext.User.Identity.Name);
-
-        //JWTUtil jwtUtil = new JWTUtil(_jwtConfig);
-        return jwtUtil.ValidateRefreshJTWToken(HttpContext.Request, HttpContext.User.Identity.Name, claims);
+        if (jwtUtil.ValidateToken(HttpContext.Request, out jwtToken, out token))
+        {
+            return Ok(new AuthResult()       // return origin JWE
+            {
+                Token = token,
+                Success = true,
+                RefreshToken = ""
+            });
+        }
+        // get up to date user claims and profile data from DB
+        List<Claim>? claims = _service.GetUserClaims(HttpContext.User.Identity.Name);
+        // generate a new JWE token
+        return Ok(jwtUtil.GenerateJwtToken(HttpContext.User.Identity.Name, claims));
     }
 }
 ```
