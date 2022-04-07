@@ -2,19 +2,28 @@
 ## Negotiate/NTLM Authentication
 * We keep both NTLM & Negotiate for Authentication in Production
 * in development, we use only Negotiate because IIS express doesn't support both
+* SpecFlow use jwt and not Negotiate authentication
 * in program.cs
 ```
 builder.Services.AddAuthentication(HttpSysDefaults.AuthenticationScheme);
-
-// if not SpecFlow (SpecFlow use jwt authentication)
-builder.Services.AddAuthentication(NegotiateDefaults.AuthenticationScheme)
-    .AddNegotiate();
-
-builder.WebHost.UseHttpSys(options =>
+if (builder.Environment.IsEnvironment("SpecFlow"))
 {
-    options.Authentication.Schemes = AuthenticationSchemes.Negotiate | AuthenticationSchemes.NTLM;
-    options.Authentication.AllowAnonymous = false;
-});
+    builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer();
+} else {
+    builder.Services.AddAuthentication(NegotiateDefaults.AuthenticationScheme)
+       .AddNegotiate();
+}
+
+if (app.Environment.IsDevelopment() || builder.Environment.IsEnvironment("SpecFlow"))
+{
+...
+} else {
+    builder.WebHost.UseHttpSys(options =>
+    {
+        options.Authentication.Schemes = AuthenticationSchemes.Negotiate | AuthenticationSchemes.NTLM;
+        options.Authentication.AllowAnonymous = false;
+    });
 
 app.UseAuthentication();
 ```
