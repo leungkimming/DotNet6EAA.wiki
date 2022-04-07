@@ -413,8 +413,12 @@ async Task Send()
 }
 ```
 ## How to test API using Swagger UI
-* First, execute Login API and copy the token string
-* in the API you wish to test, paste the token string onto the X-UserRoles field
+* press F12 and monitor network
+* First, execute Login API
+    * Copy the antifogery token in F12 response header
+    * Copy the JWE string in the Swagger UI
+* in the API you wish to test, paste the JWE token string onto the X-UserRoles field
+* paste the antiforgery token string onto the X-CSRF-TOKEN-HEADER field
 * fill in API parameters as appropriate and execute
 
 ## References:
