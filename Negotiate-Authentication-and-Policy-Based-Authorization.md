@@ -46,9 +46,10 @@ app.UseAuthentication();
 ```
 // Avoid hacker using other user's claims. Check the NTLM/Negotiate login user against the name in the JWT token
 if (context.User.Identity.Name ==
-    jwtToken.Claims.Where(c => c.Type == "name").Select(c => c.Value).SingleOrDefault())
+    jwtToken.Claims.Where(c => c.Type == ClaimTypes.Name).Select(c => c.Value).SingleOrDefault())
 {
-    context.User.AddIdentity(new ClaimsIdentity(jwtToken.Claims, "UserRoles"));
+    Array.ForEach(jwtToken.Claims.Where(c => c.Type == ClaimTypes.Role)
+        .ToArray(), c => ((ClaimsIdentity)context.User.Identity).AddClaim(c));
 }
 ```
 ## Setup Claims using JWT
