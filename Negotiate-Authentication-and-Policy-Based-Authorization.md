@@ -117,6 +117,9 @@ builder.Services.AddSwaggerGen(c =>
 ```
 ### Add required JWE components
 * in appsettings.json, define signing and encryption key
+* for AES128,SHA256, the key length must be exactly 16 characters
+* for AES256,SHA512, the key length must be exactly 32 characters
+* the longer the keys, the longer the JWE token in the header
 ```
   "JwtConfig": {
     "SigningKey": "gfJDliGczhnaTuoKWrHLczInzrawsxzR",
@@ -164,6 +167,43 @@ public interface IJWTUtil
     // generate JWE token using login Id and claims
     public AuthResult GenerateJwtToken(string user, List<Claim> claims);
 }
+```
+* define signing and encryption keys and algorithms
+```
+var signingKey = Encoding.ASCII.GetBytes(config.GetSection("JwtConfig:SigningKey").Value);
+var encryptKey = Encoding.ASCII.GetBytes(config.GetSection("JwtConfig:EncryptKey").Value);
+signingCredentials = new SigningCredentials(new SymmetricSecurityKey(signingKey), 
+    SecurityAlgorithms.HmacSha256Signature);
+encryptingCredentials = new EncryptingCredentials(new SymmetricSecurityKey(encryptKey), 
+    SecurityAlgorithms.Aes256KW, SecurityAlgorithms.Aes256CbcHmacSha512);
+```
+* sign and encrypt
+```
+var tokenDescriptor = new SecurityTokenDescriptor
+{
+    Subject = new ClaimsIdentity(claims),
+    Expires = DateTime.UtcNow.AddHours(4),
+    SigningCredentials = signingCredentials,
+    EncryptingCredentials = encryptingCredentials,
+};
+var token = tokenHandler.CreateToken(tokenDescriptor);
+var jwtToken = tokenHandler.WriteToken(token);
+```
+* decrypt and verify signature
+```
+validationParm = new TokenValidationParameters
+{
+    ValidateIssuerSigningKey = true,
+    IssuerSigningKey = new SymmetricSecurityKey(signingKey),
+    TokenDecryptionKey = new SymmetricSecurityKey(encryptKey),
+    ValidateIssuer = false,
+    ValidateAudience = false,
+    ValidateLifetime = true,
+    RequireExpirationTime = false,
+    ClockSkew = TimeSpan.Zero
+};
+tokenHandler.ValidateToken(token, validationParm, out SecurityToken validatedToken);
+jwtToken = (JwtSecurityToken)validatedToken;
 ```
 * in program.cs, add to DI
 ```
