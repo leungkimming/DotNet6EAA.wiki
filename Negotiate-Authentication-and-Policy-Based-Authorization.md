@@ -117,11 +117,10 @@ builder.Services.AddSwaggerGen(c =>
 ```
 ### Add required JWE components
 * in appsettings.json, define signing and encryption key
-* Warning, encryption key must be 16 characters
 ```
   "JwtConfig": {
-    "SigningKey": "ijurkbdlhmklqacwqzdxmkkhvqowlyqa",
-    "EncryptKey": "wVC819Hc88fG9sDe"
+    "SigningKey": "gfJDliGczhnaTuoKWrHLczInzrawsxzR",
+    "EncryptKey": "PBorGDSaLgIVQiujdsekhqAXhONCaeUK"
   } //https://www.browserling.com/tools/random-string
 
 ```
