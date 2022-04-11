@@ -46,8 +46,9 @@
 * In P1.API.csproj, uncomment the whole ItemGroup related to NServiceBus
 * In P2.Service.csproj, uncomment the whole ItemGroup related to NServiceBus
 * In Program.cs, uncomment the 2 using statements and builder.Host.UseNServiceBus
-* In PayslipDebitedHandler_bus.cs, uncomment all lines
+* In PayslipDebitedHandler.cs, uncomment all lines
 * In OnPayslipAddedDomainEventHandler.cs, comment all lines
+* In OnPayslipAddedDomainEventHandler_bus.cs, uncomment all lines
 * Configure startup project to multiple: API, Banking, Finance & Platform
 ## Demo Scenario of the project template
 * Refer to the Domain-Event-Pattern wiki, A Payslip is added in the Business Layer and a OnPayslipAddedDomainEvent is raised. MediatR dispatch the event to the OnPayslipAddedDomainEventHandler in the Service Layer
