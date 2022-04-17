@@ -1,0 +1,1 @@
+# Hosting .NET6 Blazor in subsite
