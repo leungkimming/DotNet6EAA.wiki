@@ -73,7 +73,7 @@ if (app.Environment.IsDevelopment()) {
 * This is by using the "File Transform" task of the Release.
 [[images/FileTransform.png]] 
     * Yon find the Package or Folder from the Copy Web Host task
-    * XML translation is useful to Web.config but unfortunately, it does not support <aspNetCore> yet
+    * XML translation is useful to Web.config but unfortunately, it does not support aspNetCore yet
     * Appsettings.json format is JSON
     * Target file to transform is Appsettings.json
 * Define the parameters in TFS Build Variables as "JSONPath", for example
@@ -81,12 +81,3 @@ if (app.Environment.IsDevelopment()) {
 ## References
 * https://docs.microsoft.com/en-us/aspnet/core/host-and-deploy/iis/transform-webconfig?view=aspnetcore-6.0
 * https://docs.microsoft.com/en-us/azure/devops/pipelines/tasks/utility/file-transform?view=azure-devops
-
-
-
-https://docs.microsoft.com/en-us/aspnet/core/blazor/host-and-deploy/?view=aspnetcore-6.0&tabs=visual-studio#app-base-path
-
-https://brownbot.com/2021/10/18/locally-host-blazor-wasm-in-a-subsite-base-href/
-
-https://docs.microsoft.com/en-gb/archive/blogs/ericparvin/msbuild-syntax-for-creating-web-deploy-packages-and-_publishedwebsite-folder-for-tfs-builds
-
