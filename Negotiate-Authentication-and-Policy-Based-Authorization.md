@@ -6,6 +6,9 @@
 * in program.cs
 ```
 builder.Services.AddAuthentication(HttpSysDefaults.AuthenticationScheme);
+builder.Services.AddAuthentication(IISServerDefaults.AuthenticationScheme);
+builder.Services.AddAuthentication(NegotiateDefaults.AuthenticationScheme);
+
 if (builder.Environment.IsEnvironment("SpecFlow"))
 {
     builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -27,6 +30,10 @@ if (app.Environment.IsDevelopment() || builder.Environment.IsEnvironment("SpecFl
 
 app.UseAuthentication();
 ```
+* The 3 Authentication schemes are to enable execution in:
+    * IIS Express
+    * IIS Server
+    * Kestrel
 ## Authorization considerations:
 ### Caching user access rights
 * Using the login Id from authentication to search DB for access right per API call may affect performance
