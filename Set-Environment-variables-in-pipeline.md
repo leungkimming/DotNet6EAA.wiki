@@ -41,6 +41,27 @@ if (app.Environment.IsDevelopment()) {
     * "web.release.config" - usually, this is the "non-debug" mode with all debug feature removed.
 * Then, set the desire Build Configuration in the TFS Build Pipeline Parameter.
 [[images/buildParm.png]] 
+### How to Transform web.release.config to web.config?
+* web.release.config contains the transformation logic
+* strictly follow the exact xml structure in web.config
+* define xdt:locator to match the "name"
+* define xdt:SetAttributes to set the value to "Production"
+```
+<configuration xmlns:xdt="http://schemas.microsoft.com/XML-Document-Transform">
+  <location path="." inheritInChildApplications="false">
+    <system.webServer>
+      <aspNetCore>
+        <environmentVariables>
+          <environmentVariable name="ASPNETCORE_ENVIRONMENT" 
+                               value="Production"
+                               xdt:Locator="Match(name)" 
+                               xdt:Transform="SetAttributes" />
+        </environmentVariables>
+      </aspNetCore>
+    </system.webServer>
+  </location>
+</configuration>
+```
 ## Appsettings.json
 * This is to store CONFIDENTIAL environment variables, such as connections string, secret & passwords.
 * It can store other parameters as well
