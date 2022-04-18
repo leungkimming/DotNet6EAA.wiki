@@ -99,6 +99,7 @@ if (app.Environment.IsDevelopment()) {
     * Target file to transform is Appsettings.json
 * Define the parameters in TFS Build Variables as "JSONPath", for example
 [[images/releaseParm.png]] 
+* Note that we can put a "lock" in the variable to encrypt it.
 ## References
 * https://docs.microsoft.com/en-us/aspnet/core/host-and-deploy/iis/transform-webconfig?view=aspnetcore-6.0
 * https://docs.microsoft.com/en-us/azure/devops/pipelines/tasks/utility/file-transform?view=azure-devops
