@@ -77,7 +77,8 @@ if (app.Environment.IsDevelopment()) {
   },
   "CorsOrigins": [ "https://localhost:7180;http://localhost:5230" ],
   "AllowedHosts": "*",
-  "Environment" : "Development",
+  "AppEnvironment": "Desktop",
+  "Build": "0000",
   "ConnectionStrings": {
     "DDDConnectionString": "Server=(localdb)\\ProjectsV13;Database=DDDSample;Trusted_Connection=True;MultipleActiveResultSets=true"
   },
@@ -87,8 +88,10 @@ if (app.Environment.IsDevelopment()) {
   } //https://www.browserling.com/tools/random-string
 }
 ```
-* Here, Environment is to indentify the Application Environment - SIT, UAT, Conversion, Production, Audit, etc
+* Here, AppEnvironment is to indentify the Application Environment - SIT, UAT, Conversion, Production, Audit, etc
+* It is set in TFS's Release "Stage"
 * Environment should be shown clearly upon launch
+* Build is the TFS Release Pipeline's Release Number
 * Connection string and secret should be different in different Applicaiton Environment.
 ### How to determine Appsettings in the Release Pipeline
 * This is by using the "File Transform" task of the Release.
@@ -98,8 +101,10 @@ if (app.Environment.IsDevelopment()) {
     * Appsettings.json format is JSON
     * Target file to transform is Appsettings.json
 * Define the parameters in TFS Build Variables as "JSONPath", for example
-[[images/releaseParm.png]] 
+[[images/releaseParm1.png]] 
 * Note that we can put a "lock" in the variable to encrypt it.
+* The $(Release.EnvironmentName) is the Release Stage:
+[[images/releaseParm.png]]
 ## References
 * https://docs.microsoft.com/en-us/aspnet/core/host-and-deploy/iis/transform-webconfig?view=aspnetcore-6.0
 * https://docs.microsoft.com/en-us/azure/devops/pipelines/tasks/utility/file-transform?view=azure-devops

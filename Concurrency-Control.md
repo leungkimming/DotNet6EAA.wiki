@@ -17,15 +17,34 @@ public class RecordVersionException : Exception {
     _message = ex.Message;
     break;
 ```
-## Add Record Version to Business Entities
+## Add Record Version to Business Entity base class with common update/create by fields
 ```
-public partial class User : BaseEntity<int> {
-...
-    public string UserName { get; private set; }
-...
-    public virtual Department Department { get; private set; }
+public abstract class BaseEntity<TKey> : RootEntity {
+
+    public TKey Id { get; set; }
     public byte[] RowVersion { get; set; }
-    public virtual ICollection<Payslip> PaySlips { get; private set; }
+    public string CreateBy { get; set; }
+    public string UpdateBy { get; set; }
+    public DateTime CreateTime { get; set; }
+    public DateTime UpdateTime { get; set; }
+    public virtual void Refresh(string currentLoginID, DateTime now) {
+        if (this.CreateTime == DateTime.MinValue) {
+            this.CreateBy = currentLoginID;
+            this.CreateTime = now;
+        }
+
+        this.UpdateBy = currentLoginID;
+        this.UpdateTime = now;
+    }
+
+}
+```
+* The above should be applied to Entities of CURD type table maintenance and DDD Domain Aggregrate Root entities
+* For Entities inside DDD Domain Aggregrate Root, they should inherit from InternalEntity because Concurrency is managed by root entities.
+```
+public abstract class InternalEntity<TKey> : RootEntity {
+
+    public TKey Id { get; set; }
 }
 ```
 ## Define the record verison in EFContext

@@ -125,14 +125,6 @@ public class TestAuthHandler : AuthenticationHandler<TestAuthHandlerOptions>
     }
 }
 ```
-* Although we directly inject authorization and skip jwt token authorization, we still need to define a secret jwt signing key to avoid null reference.
-* in appsettings.specflow.json
-```
-  "JwtConfig": {
-    "Secret": "ijurkbdlhmklqacwqzdxmkkhvqowlyqa"
-  } //https://www.browserling.com/tools/random-string
-
-```
 ## Define a common 'Given InitDB'
 ### Create a EF context with new connection string
 ```
@@ -146,18 +138,14 @@ public void GivenInitDB()
         .AddScoped<Data.EF.EFContext>()
         .BuildServiceProvider();
 ```
-### Drop all tables if exist and call DB migration to create a blank DB
+### Delete DB and recreate a blank DB
 ```
 using (var scope = provider.CreateScope())
 {
-    var db = scope.ServiceProvider.GetRequiredService<Data.EF.EFContext>();
-    
-    db.Database.ExecuteSqlRaw("Drop Table IF Exists Payslips");
-    db.Database.ExecuteSqlRaw("Drop Table IF Exists Users");
-    db.Database.ExecuteSqlRaw("Drop Table IF Exists Departments");
-    db.Database.ExecuteSqlRaw("Drop Table IF Exists __EFMigrationsHistory");
-    db.Database.EnsureCreated();
-
+    var db = scope.ServiceProvider.GetRequiredService<Data.EF.EFContext>();    
+        db.Database.EnsureDeleted();
+        db.Database.EnsureCreated();
+        db.SaveChanges();
 ```
 ### Create neccessary basic entities e.g. code tables
 ```
