@@ -4,15 +4,15 @@
 * This project template contain an simple and naive example to illustrate how to construct this business layer
 ## Only the Core portion of an application belongs to DDD
 * Most of the Entities, Repositories, functions are housekeeping or supportive in nature, such as code table, access rights, audit listing, etc
-* You have to carefully distil TRUE Domain Knowledge and put them into the Business Layer
+* You have to carefully distil TRUE Domain Knowledge and put them inside the Business Layer
 ## Aggregate Root
 * DDD discourages one CRUD per Repository per Entity and perform all CURD logics in Services/Handlers. This will end up with an Anemic Domain Model - like WASM byte code that runs correctly but without human understandable meaning
-* The Business Layer is design around bounded-contexts with an Aggregate Root as the single entry point to the bounded-context
-* Only Aggregate roots require create/update by and concurrency control
+* The Business Layer is design around bounded-contexts with an Aggregate Root as the single entry point to each bounded-context
+* Only Aggregate roots require auditing (create/update by datetime) and concurrency control
 [[images/DDD1.png]]
 * This template has only one bounded-context and "User.Aggregate" is the Aggregate Root of the bounded-context
 * I have to reiterate that this is an simple and naive example just to illustrate what can be inside an Aggregate Root
-    * All the properties of User because it is an partial class of User
+    * It contains all properties of User because it is an partial class of User
     * Join Department may have specific domain meanings
     * Issue Payslip seems to be a core business of this bounded-context
     * Payslip's Calculate Pay method may contain important payroll logics
