@@ -1,4 +1,4 @@
-# Add SpecFlow to test API
+# "Low Code" SpecFlow Story Test
 ## How the connection string is passed to the API application
 ### Connection string defined in appsettings.test.json
 * In the StoryTest Project
