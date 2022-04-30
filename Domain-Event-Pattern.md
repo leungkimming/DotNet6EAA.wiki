@@ -2,9 +2,9 @@
 * Microsoft Reference: https://docs.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/domain-events-design-implementation
 * source code reference: https://github.com/dotnet-architecture/eShopOnContainers/tree/dev/src/Services/Ordering
 * Very often, when performing business logics inside the business layer, there are some side-effects. For example, when paying an employee special bonus in the HR aggregate, we may have to trigger some functions in the finance aggregate or trigger some external service to transfer fund to the bank. Below are some diagrams from the Microsoft reference.
-[[/images/domain-model-ordering-microservice.png]] 
-[[/images/aggregate-domain-event-handlers.png]] 
-[[/images/domain-event-dispatcher.png]] 
+![img](./images/domain-model-ordering-microservice.png) 
+![img](./images/aggregate-domain-event-handlers.png) 
+![img](./images/domain-event-dispatcher.png) 
 
 * Install MediatR to the business layer. Business layer only depends on MediatR and Common.
 ## Business Layer

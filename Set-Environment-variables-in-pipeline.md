@@ -40,7 +40,7 @@ if (app.Environment.IsDevelopment()) {
     * "web.config" - usually, this is the default for developers. Since we won't create a "web.debug.config" file. MSBuild will use the default.
     * "web.release.config" - usually, this is the "non-debug" mode with all debug feature removed.
 * Then, set the desire Build Configuration in the TFS Build Pipeline Parameter.
-[[images/buildParm.png]] 
+![img](./images/buildParm.png) 
 ### How to Transform web.release.config to web.config?
 * web.release.config contains the transformation logic
 * strictly follow the exact xml structure in web.config
@@ -95,16 +95,16 @@ if (app.Environment.IsDevelopment()) {
 * Connection string and secret should be different in different Applicaiton Environment.
 ### How to determine Appsettings in the Release Pipeline
 * This is by using the "File Transform" task of the Release.
-[[images/FileTransform.png]] 
+![img](./images/FileTransform.png) 
     * Yon find the Package or Folder from the Copy Web Host task
     * XML translation is useful to Web.config but unfortunately, it does not support aspNetCore yet
     * Appsettings.json format is JSON
     * Target file to transform is Appsettings.json
 * Define the parameters in TFS Build Variables as "JSONPath", for example
-[[images/releaseParm1.png]] 
+![img](./images/releaseParm1.png) 
 * Note that we can put a "lock" in the variable to encrypt it.
 * The $(Release.EnvironmentName) is the Release Stage:
-[[images/releaseParm.png]]
+![img](./images/releaseParm.png)
 ## References
 * https://docs.microsoft.com/en-us/aspnet/core/host-and-deploy/iis/transform-webconfig?view=aspnetcore-6.0
 * https://docs.microsoft.com/en-us/azure/devops/pipelines/tasks/utility/file-transform?view=azure-devops

@@ -13,7 +13,7 @@
 * NServiceBus has monitoring, retry, recoverability, Scalable, testable, performance matrix, and more...
 ## NServiceBus Basics
 * https://docs.particular.net/platform/ 
-[[/images/architecture.PNG]]
+![img](./images/architecture.PNG)
 * It is a truely distributed design suitable for micro-service implementation
 * Each Applicaiton (or Micro-service) contains its own NServiceBus Engine. As long as the SQL is working, they can still send and receive messages even if all interfacing applications are out of service
 * Each NServiceBus Engine can have one or more Endpoints (more Endpoints allow concurrency)
@@ -25,13 +25,13 @@
 * They are complementary to each other
 * BizTalk is a centralized Broker architecture connecting existing systems and legacy applications such as SAP
 * NServiceBus would handle the communication between the high-level business services
-[[/images/BizTalk.PNG]]
+![img](./images/BizTalk.PNG)
 ## Basic Operation
 * Publish and Subscribe Events (Events don't need defined targets)
 * Send and Handle Commands (Commands require defined targets)
-[[/images/CommandEvent.PNG]]
+![img](./images/CommandEvent.PNG)
 * Saga pattern - long running workflows
-[[/images/saga.PNG]]
+![img](./images/saga.PNG)
 ## Quick Start Tutorial:
 * https://docs.particular.net/tutorials/quickstart/tutorial-extending-the-system
 * https://docs.particular.net/tutorials/nservicebus-sagas/1-saga-basics/
@@ -57,7 +57,7 @@
 * The Banking App then send a BankTransferred Command to the Finance App
 * The Finance App, after receiving both the PayslipIssued and BankTransferred Event/Command, send the PayslipDebited Command back to the Demo App
 * The Demo App, after receiving the PayslipDebited Command, sent out the letter to User and update the letter content & letter send date in the Payslip record in DB<br>
-[[/images/saga.drawio.png]]
+![img](./images/saga.drawio.png)
 * When Run, it will start up 4 Apps
     * 1. The Demo Blazor WASM UI
     * 2. NServerBus Demo Platform Console App, containing a web server for monitoring
@@ -346,23 +346,23 @@ using (var rijndael = System.Security.Cryptography.Rijndael.Create())
 * https://docs.particular.net/nservicebus/best-practices
 ## Monitoring Samples of this Template Project
 * Endpoint Heartbeat<br>
-[[/images/N1.PNG]]
+![img](./images/N1.PNG)
 * Manage Endpoints<br>
-[[/images/N2.PNG]]
+![img](./images/N2.PNG)
 * Serviec Pulse<br>
-[[/images/N3.PNG]]
+![img](./images/N3.PNG)
 * Failed Messages & Retry<br>
-[[/images/N4.PNG]]
+![img](./images/N4.PNG)
 * Failed Message StackTrace<br>
-[[/images/N5.PNG]]
+![img](./images/N5.PNG)
 * Failed Message Body<br>
-[[/images/N6.PNG]]
+![img](./images/N6.PNG)
 * Service Insight Flow Diagram<br>
-[[/images/N7.PNG]]
+![img](./images/N7.PNG)
 * Service Insight Sequence Diagram<br>
-[[/images/N8.PNG]]
+![img](./images/N8.PNG)
 * Service Insight Saga Diagram<br>
-[[/images/N9.PNG]]
+![img](./images/N9.PNG)
 ## Advance topics
 * Message Mutators (manipulate message in the pipeline) https://docs.particular.net/samples/messagemutators/
 * Pipeline Extension: https://docs.particular.net/nservicebus/pipeline/

@@ -11,7 +11,7 @@
 ## Implementation
 * below exception pipeline (route from request to endpoint and back to response) is extracted from Microsoft document:
 * https://docs.microsoft.com/en-us/aspnet/core/fundamentals/middleware/?view=aspnetcore-6.0 <br>
-[[/images/exceptionpipeline.PNG]]
+![img](./images/exceptionpipeline.PNG)
 * middleware "ErrorHandler" will intercept exceptions, write event log and then return message to users directly, skipping all the steps, including UseExceptionHandler, in the pipeline.
 * In case middleware "ErrorHandler" failes to intercept an exception, the UseExceptionHandler calls teh "ErrorController" to pick it up.
 * At first, I only implement UseExceptionHandler but UseExceptionHandler will blindly write an error event log with event ID '1' for all exceptions, including normal expected business transaction, such as duplicate user name. This will definitely confuse the Computer Operation colleagues.
@@ -173,15 +173,15 @@ public async Task<IActionResult> Add([FromBody] AddUserRequest request)
 ```
 ## Sample Event Log developers will be receiving
 * Expected error UI<br>
-[[/images/expected2.PNG]]
+![img](./images/expected2.PNG)
 * Expected error event log<br>
-[[/images/expected1.PNG]]
+![img](./images/expected1.PNG)
 * Unexpected error UI
 * User report Trace Id<br>
-[[/images/unexpected1.PNG]]
+![img](./images/unexpected1.PNG)
 * Unexpected error catch by middleware
 * Use Trace Id to correlate<br>
-[[/images/unexpected2.PNG]]
+![img](./images/unexpected2.PNG)
 * Unexpected error catch by UseExceptionHandler
 * Use Trace Id to correlate<br>
-[[/images/unexpected.PNG]]
+![img](./images/unexpected.PNG)
