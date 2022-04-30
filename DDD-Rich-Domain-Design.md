@@ -9,6 +9,7 @@
 * DDD discourages one CRUD per Repository per Entity and perform all CURD logics in Services/Handlers. This will end up with an Anemic Domain Model - like WASM byte code that runs correctly but without human understandable meaning
 * The Business Layer is design around bounded-contexts with an Aggregate Root as the single entry point to each bounded-context
 * Only Aggregate roots require auditing (create/update by datetime) and concurrency control
+![img](/images/DDD1.png)
 [[images/DDD1.png]]
 * This template has only one bounded-context and "User.Aggregate" is the Aggregate Root of the bounded-context
 * I have to reiterate that this is an simple and naive example just to illustrate what can be inside an Aggregate Root
