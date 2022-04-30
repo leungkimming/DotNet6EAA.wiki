@@ -423,40 +423,49 @@ builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.
 * It calls the Login API. If jwt token in header is valid, original token will be returned
 * otherwise, a refreshed token will be generated with up-to-date user claims in DB
 * Set the return token (old or new) back to Http header
+* First call RefreshToken and put JWT and Antiforgery inside headers
+* Then call the desired API
 ```
-public async Task RefreshToken()
-{
-    AuthResult authResult;
-    authResult = await Http.GetFromJsonAsync<AuthResult>("Login");
+namespace Client {
+    public class HttpUtil {
+        private readonly HttpClient _http;
+        private IJSRuntime _jSRuntime;
+        public HttpUtil(HttpClient http, IJSRuntime jsRuntime) {
+            _http = http;
+            _jSRuntime = jsRuntime;
+        }
+        public async Task<HttpResponseMessage> PostAsync(string? requestUri, HttpContent? content) {
+            await RefreshToken();
+            return await _http.PostAsync($"{requestUri}", content);           
+        }
+        private async Task RefreshToken() {
+            AuthResult authResult;
+            authResult = await _http.GetFromJsonAsync<AuthResult>("Login");
 
-    Http.DefaultRequestHeaders.Remove("X-UserRoles");
-    Http.DefaultRequestHeaders.Add("X-UserRoles", authResult.Token);
-}
+            _http.DefaultRequestHeaders.Remove("X-UserRoles");
+            _http.DefaultRequestHeaders.Add("X-UserRoles", authResult.Token);
+
+            var token = await _jSRuntime.InvokeAsync<string>("getCookie", "XSRF-TOKEN");
+            _http.DefaultRequestHeaders.Remove("X-CSRF-TOKEN-HEADER");
+            _http.DefaultRequestHeaders.Add("X-CSRF-TOKEN-HEADER", token);
+        }
 ```
 * Inject this Util class in program.cs
 ```
-builder.Services.AddScoped<Util>();
+builder.Services.AddScoped<HttpUtil>();
 ```
-* in razor, call RefreshToken then call API
+## Client razor files
+* in razor, just use the HttpUtil to call API
+* RefreshToken already added the Antiforgery Token in the Request Header for the next API call
 ```
-<p hidden=@(_message == "") style="white-space: pre-line" >@_message</p>
+@inject HttpUtil _httpUtil
 
-async Task Send()
-{
-    _message = "";
-
-    await utility.RefreshToken();
-    var response = await Http.GetAsync("users?Search=" + _getUser.Search);
-
-    var content = await response.Content.ReadAsStringAsync();
-    if (response.IsSuccessStatusCode)
+@code {
+...
+    async Task Send()
     {
-        users = JsonSerializer.Deserialize<UserInfoDTO[]>(content, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });            
-    } else
-    {
-        _message = content;
-    }
-}
+...
+var response = await _httpUtil.GetAsync("users/GetPayslip?userId=" + user.Id);
 ```
 ## How to test API using Swagger UI
 * press F12 and monitor network

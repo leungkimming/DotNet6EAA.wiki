@@ -5,7 +5,7 @@
 * In Response, create a Cookie for the Token
 * Client read the Token in cookie and create a Token header
 * aspnet Core match the header against the cookie, including user's Identity
-## Program.cs
+## API Program.cs
 * Mandate all Controllers to validate Antiforgery Token
 * Skip Antiforgery validation for Specflow
 ```
@@ -71,27 +71,47 @@ public class LoginController : ControllerBase
 </html>
 ```
 ## Client (Util.cs)
-* After calling Login, read the Token Cookie and add a Token in the Request Header
+* Call Login first, read the Token Cookie and add a Token in the Request Header
 * Note the JSRuntime interop calling the JavaScript function above
+* Then use the XSRF-TOKEN header to call the desired API
 ```
-public async Task RefreshToken()
-{
-...
-    authResult = await Http.GetFromJsonAsync<AuthResult>("Login");
-...
-    var token = await _jSRuntime.InvokeAsync<string>("getCookie", "XSRF-TOKEN");
-    Http.DefaultRequestHeaders.Remove("X-CSRF-TOKEN-HEADER");
-    Http.DefaultRequestHeaders.Add("X-CSRF-TOKEN-HEADER", token);
-}
+namespace Client {
+    public class HttpUtil {
+        private readonly HttpClient _http;
+        private IJSRuntime _jSRuntime;
+        public HttpUtil(HttpClient http, IJSRuntime jsRuntime) {
+            _http = http;
+            _jSRuntime = jsRuntime;
+        }
+        public async Task<HttpResponseMessage> PostAsync(string? requestUri, HttpContent? content) {
+            await RefreshToken();
+            return await _http.PostAsync($"{requestUri}", content);           
+        }
+        private async Task RefreshToken() {
+            AuthResult authResult;
+            authResult = await _http.GetFromJsonAsync<AuthResult>("Login");
+
+            _http.DefaultRequestHeaders.Remove("X-UserRoles");
+            _http.DefaultRequestHeaders.Add("X-UserRoles", authResult.Token);
+
+            var token = await _jSRuntime.InvokeAsync<string>("getCookie", "XSRF-TOKEN");
+            _http.DefaultRequestHeaders.Remove("X-CSRF-TOKEN-HEADER");
+            _http.DefaultRequestHeaders.Add("X-CSRF-TOKEN-HEADER", token);
+        }
 ```
-## Client
+## Client Program.cs
+```
+builder.Services.AddScoped<HttpUtil>();
+```
+## Client razor files
 * RefreshToken already added the Antiforgery Token in the Request Header for the next API call
 ```
+@inject HttpUtil _httpUtil
+
 @code {
 ...
     async Task Send()
     {
 ...
-        await utility.RefreshToken();
-        var response = await Http.GetAsync("users?Search=" + _getUser.Search);
+var response = await _httpUtil.GetAsync("users/GetPayslip?userId=" + user.Id);
 ```
