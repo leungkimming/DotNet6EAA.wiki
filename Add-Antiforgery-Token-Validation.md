@@ -20,6 +20,14 @@ if (builder.Environment.IsEnvironment("SpecFlow"))
     });
 }
 ```
+## in Controllers (Add/Update/Delete)
+* Specify ValidateAntiForgeryToken to avoid Coverity Error 
+```
+[HttpPost(Name = "AddNewUser")]
+[AccessCodeAuthorize("AB01")]
+[ValidateAntiForgeryToken]
+public async Task<IActionResult> Add([FromBody] AddUserRequest request) {}
+```
 * Define name of the Token Header
 ```
 builder.Services.AddAntiforgery(options => {
