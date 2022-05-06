@@ -20,6 +20,12 @@ if (builder.Environment.IsEnvironment("SpecFlow"))
     });
 }
 ```
+* Define name of the Token Header
+```
+builder.Services.AddAntiforgery(options => {
+    options.HeaderName = "X-CSRF-TOKEN-HEADER";
+});
+```
 ## in Controllers (Add/Update/Delete)
 * Specify ValidateAntiForgeryToken to avoid Coverity Error 
 ```
@@ -27,12 +33,6 @@ if (builder.Environment.IsEnvironment("SpecFlow"))
 [AccessCodeAuthorize("AB01")]
 [ValidateAntiForgeryToken]
 public async Task<IActionResult> Add([FromBody] AddUserRequest request) {}
-```
-* Define name of the Token Header
-```
-builder.Services.AddAntiforgery(options => {
-    options.HeaderName = "X-CSRF-TOKEN-HEADER";
-});
 ```
 ## LoginController
 * Populate user's Identity & Claims from user's profile retrieved from DB
