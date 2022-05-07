@@ -132,7 +132,8 @@ public async Task<ActionResult<IEnumerable<PaymentSummary>>> GetPaymentOfFrequen
   }
 ]
 ```
-
+## CQRS - Report Design
+* Please visit the Telerik Reporting wiki
 
 
 

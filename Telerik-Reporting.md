@@ -1,4 +1,6 @@
 # Telerik Reporting
+## A Typical application of CQRS
+* Please visit the CQRS Pattern wiki
 ## Setup
 * Login Telerik account. Download and install Telerik Report Designer
 * Use the Designer to create Report
