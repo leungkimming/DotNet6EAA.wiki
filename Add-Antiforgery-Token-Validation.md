@@ -14,13 +14,6 @@ builder.Services.AddMvc(options =>
 });
 
 ```
-* Add annotation to Controller (to avoid code scanner issues)
-```
-[HttpPost(Name = "AddNewUser")]
-[AccessCodeAuthorize("AB01")]
-[ValidateAntiForgeryToken]
-public async Task<IActionResult> Add([FromBody] AddUserRequest request) {...}
-```
 * Define name of the Token Header
 ```
 builder.Services.AddAntiforgery(options => {
@@ -28,7 +21,7 @@ builder.Services.AddAntiforgery(options => {
 });
 ```
 ## in Controllers (Add/Update/Delete)
-* Specify ValidateAntiForgeryToken to avoid Coverity Error 
+* Specify ValidateAntiForgeryToken to avoid code scanner Error 
 ```
 [HttpPost(Name = "AddNewUser")]
 [AccessCodeAuthorize("AB01")]
