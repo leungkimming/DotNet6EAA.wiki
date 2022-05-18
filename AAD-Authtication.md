@@ -1,3 +1,6 @@
+AAD Authentication Flow
+![image](https://user-images.githubusercontent.com/9427582/168941197-16dc195b-4bfe-487c-9928-0d68301b7d74.png)
+
 AAD Setup
 1.	New registration for client
  
