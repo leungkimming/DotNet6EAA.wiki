@@ -7,18 +7,19 @@
 * aspnet Core match the header against the cookie, including user's Identity
 ## API Program.cs
 * Mandate all Controllers to validate Antiforgery Token
-* Skip Antiforgery validation for Specflow
 ```
-if (builder.Environment.IsEnvironment("SpecFlow"))
+builder.Services.AddMvc(options =>
 {
-...
-} else {
-...
-    builder.Services.AddMvc(options =>
-    {
-        options.Filters.Add<ValidateAntiForgeryTokenAttribute>();
-    });
-}
+    options.Filters.Add<ValidateAntiForgeryTokenAttribute>();
+});
+
+```
+* Add annotation to Controller (to avoid code scanner issues)
+```
+[HttpPost(Name = "AddNewUser")]
+[AccessCodeAuthorize("AB01")]
+[ValidateAntiForgeryToken]
+public async Task<IActionResult> Add([FromBody] AddUserRequest request) {...}
 ```
 * Define name of the Token Header
 ```
