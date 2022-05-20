@@ -1,14 +1,14 @@
 #Overview
 
 ##The Telerik Document Processing is a set of libraries, which provide you with a complete set of APIs, for manipulation of the most commonly used flow, fixed and spreadsheet document formats for web and desktop .NET applications without relying on third party software (MS Office, Adobe Acrobat).
-![img](./images/Document2.png)
+![img](./images/Document2.PNG)
 ### Added P8.DocumentProcessing library in template.
-![img](./images/Document1.png)
+![img](./images/Document1.PNG)
 #### PDF Document Processing 
 * Telerik PdfProcessing provides easy to use API which allows code-only generation of PDF documents. 
 * This example demonstrates how to create a document containing images, text and shapes and export it to PDF.
 ![img](./images/Document3.png)
-![img](./images/Document4.png)
+![img](./images/Document4.PNG)
 
 Blazor Client
 ```
@@ -153,7 +153,7 @@ public byte[]? GetXlsxByte(object workbook) {
 * The example demonstrates how to easily compress streams with the preferred compression level and use data protection by password through Telerik ZipLibrary.
 * You can upload files and compress.
 
-![img](./images/Document5.png)
+![img](./images/Document5.PNG)
 
 Blazor Client
 ```
