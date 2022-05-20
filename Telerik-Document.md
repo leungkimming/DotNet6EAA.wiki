@@ -149,7 +149,7 @@ public byte[]? GetXlsxByte(object workbook) {
 ```
 
 
-#### Zip Archived Document Processing
+#### File Upload and Zip Archived Document Processing
 * The example demonstrates how to easily compress streams with the preferred compression level and use data protection by password through Telerik ZipLibrary.
 * You can upload files and compress.
 
