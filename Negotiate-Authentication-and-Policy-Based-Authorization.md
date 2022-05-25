@@ -7,28 +7,26 @@
 ```
 builder.Services.AddAuthentication(HttpSysDefaults.AuthenticationScheme);
 builder.Services.AddAuthentication(IISServerDefaults.AuthenticationScheme);
-builder.Services.AddAuthentication(NegotiateDefaults.AuthenticationScheme);
+if (!builder.Environment.IsDevelopment()) {
+    builder.WebHost.UseHttpSys(options => {
+        options.Authentication.Schemes = AuthenticationSchemes.Negotiate | AuthenticationSchemes.NTLM;
+        options.Authentication.AllowAnonymous = false;
+    });
+}
 
-if (builder.Environment.IsEnvironment("SpecFlow"))
-{
+if (builder.Environment.IsEnvironment("SpecFlow")) {
     builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer();
 } else {
     builder.Services.AddAuthentication(NegotiateDefaults.AuthenticationScheme)
        .AddNegotiate();
 }
-
-if (app.Environment.IsDevelopment() || builder.Environment.IsEnvironment("SpecFlow"))
-{
+builder.Services.AddAuthorization(options => {
+    options.FallbackPolicy = options.DefaultPolicy;
+});
 ...
-} else {
-    builder.WebHost.UseHttpSys(options =>
-    {
-        options.Authentication.Schemes = AuthenticationSchemes.Negotiate | AuthenticationSchemes.NTLM;
-        options.Authentication.AllowAnonymous = false;
-    });
-
 app.UseAuthentication();
+app.UseAuthorization();
 ```
 * The 3 Authentication schemes are to enable execution in:
     * IIS Express
@@ -38,11 +36,12 @@ app.UseAuthentication();
 ### Caching user access rights
 * Using the login Id from authentication to search DB for access right per API call may affect performance
 * Caching user access rights on server may limit future scalability, e.g. load balancing, micro-service
-* A promising way is to use Jason Web Encrypted (JWE) headers stored on the client
+* A secure way is to store Jason Web Encrypted (JWE) token in http-only cookie for client to post back to server
 ### Security conderations
 * For using JWE token for authentication as well, we need fast expiring token with long living JWE refresh token
 * We need to store refresh token in DB; validate and update after use and housekeep them
 * As we use NTLM/Negotiate as authentication and JWE only to store user access rights, JWE token can live longer and expiring them is for renewing user access rights, in case they are changed in DB
+* Since the jwt cookie is http-only, hacker can use script to steal jwt cookie.
 * Hacker cannot use other user's JWE to manipulate access rights because LoginId is sealed into the JWE token using the JWE secret key unknown to the client. Before trusting JWE token's claims, below is checked first:
 ```
 // Avoid hacker using other user's claims. Check the NTLM/Negotiate login user against the name in the JWE token
@@ -55,11 +54,11 @@ if (context.User.Identity.Name ==
 ```
 ## Setup Claims using JWE
 * User must be first authenticated by NTLM/Negotiate and use user's unique LoginId to retrieve a set of claims from the user's profile stored in DB
-* The authorization claims is then stored in JWE header between transactions until expired
+* The authorization claims is then stored in JWE cookie between transactions until expired
 * Besides claims, user profile data, such as staff Id, can be store in Claims
 * Upon expiry, the claims will be refreshed from DB again, in case there are changes
-* Before expiry, the JWE header can be removed to force a refresh
-* The expiry is initially set to 4 hours but can be adjusted. It is set to 2 minutes for testing purpose
+* Before expiry, the reserve a way to force a refresh of jwt token in case access right is changed
+* The expiry is initially set to 4 hours but can be adjusted. Set shorter for testing purpose
 * Note that JWE is solely for authorization and not for authentication. Hence, there is no need to expiry it quickly and force the use of refresh token for security
 * Every transaction is authenticated by NTLM/Negotiate first and then add the claims from JWE
 ### JWE Security
@@ -68,30 +67,7 @@ if (context.User.Identity.Name ==
 * JSON Web Encryption (JWE) - encrypted data with signature of the content
 * You can use Swagger UI to copy the JWE and use online base64 decoder to try out
 * For JWE, we need to provide two keys - encryption key and signing key
-### Extend SwaggerUI to JWT token authentication and custom user claim header
-* in CustomHeaderSwaggerAttribute.cs
-```
-    public class CustomHeaderSwaggerAttribute : IOperationFilter
-    {
-        public void Apply(OpenApiOperation operation, OperationFilterContext context)
-        {
-            if (operation.Parameters == null)
-                operation.Parameters = new List<OpenApiParameter>();
-
-            operation.Parameters.Add(new OpenApiParameter
-            {
-                Name = "X-UserRoles",
-                In = ParameterLocation.Header,
-                Required = false,
-                Schema = new OpenApiSchema
-                {
-                    Type = "string"
-                }
-            });
-        }
-    }
-```
-* in program.cs, add jwt bearer header and CustomHeaderSwaggerAttribute
+* in program.cs, add jwt bearer header and CustomHeaderSwaggerAttribute. Not used. Just for experiment
 ```
 builder.Services.AddSwaggerGen(c =>
 {
@@ -126,7 +102,7 @@ builder.Services.AddSwaggerGen(c =>
 * in appsettings.json, define signing and encryption key
 * for AES128,SHA256, the key length must be exactly 16 characters
 * for AES256,SHA512, the key length must be exactly 32 characters
-* the longer the keys, the longer the JWE token in the header
+* the longer the keys, the longer the JWE token in the cookie
 ```
   "JwtConfig": {
     "SigningKey": "gfJDliGczhnaTuoKWrHLczInzrawsxzR",
@@ -151,24 +127,24 @@ builder.Services.AddSwaggerGen(c =>
         public User User {get;set;}
     }
 ```
-* Define DTO AuthResult for returning both JWT token & refresh token
+* Define DTO RefreshTokenResponse for returning token expiry & refresh token
 ```
-public class AuthResult
-{
-    public string Token { get; set; }
-    public string RefreshToken { get; set; }
+public class RefreshTokenResponse {
+    public DateTime? TokenExpiry { get; set; }
+    public string sRefreshToken { get; set; }
     public bool Success { get; set; }
-    public List<string> Errors { get; set; }
+    public string Message { get; set; }
 }
 ```
 * Define the JWTUtil class to encapsulate all JWT details
+* Throw exception if jwt coolie exceed 4096 bytes
 ```
 public interface IJWTUtil
 {
     // Constructor will first setup the jwt keys from appsetting.json
 
-    // validate the JWE token in Http request header
-    // if valid, return the decrypted & decoded token and the original encrypted token in the header
+    // validate the JWE token cookie in Http request
+    // if valid, return the decrypted & decoded token and keep using the original encrypted jwt token cookie
     public bool ValidateToken(HttpRequest request, out JwtSecurityToken jwtToken, out string token);
 
     // generate JWE token using login Id and claims
@@ -236,8 +212,8 @@ public List<Claim> GetUserClaims(string userId)
 * Define a Login API Controller
 * In client (illustrate below), all Login first before calling other APIs
 * NTLM/Negotiate is required first. Login is just to obtain the access rights
-* Hence, no [Authorize] attributes, all authenticated users are allowed to login. The return is the JWE token. 
-* Before calling other APIs, add the return token to Http request header
+* Hence, no [Authorize] attributes, all authenticated users are allowed to login. The return is the JWE refresh token, if newly generated. 
+* The jwt cookie is in the http, use it to call other APIs
 * First, validate the token, if still valid, extract the claims and user profile data for use, then return the original JWE
 * If expired, retrieve up-to-date user claims from DB and generate a new JWE
 * Refresh only when expired (default is 4 hours). Won't slow down due to frequent DB access
@@ -248,26 +224,29 @@ public class LoginController : ControllerBase
 {
 ...
     [HttpGet(Name = "Login")]
-    public async Task<IActionResult> Get()
+    public async Task<IActionResult> Get(bool force) //provision to force regenerate jwt token
     {
-...
+        ...
         if (HttpContext.User.Identity.Name == "" || HttpContext.User.Identity.Name == null) {
             throw new InvalidUserException(); // Negotiate authentication is mandatory
         }
 
-        if (jwtUtil.ValidateToken(HttpContext.Request, out jwtToken, out token))
-        {
-            return Ok(new AuthResult()       // return origin JWE
-            {
-                Token = token,
-                Success = true,
-                RefreshToken = ""
-            });
+        if (!force && jwtUtil.ValidateToken(HttpContext.Request, out jwtToken, out token)) {
+            refreshTokenDTO.TokenExpiry = jwtToken.ValidTo;
+            refreshTokenDTO.Message = "Not Yet Expired";
+            ...
+        } else {
+            List<Claim>? claims = _service.GetUserClaims(HttpContext.User.Identity.Name);
+
+            ClaimsIdentity claimsIdentity = (ClaimsIdentity)HttpContext.User.Identity;
+            Array.ForEach(claims.Where(c => c.Type == ClaimTypes.Role).ToArray(),
+                c => claimsIdentity.AddClaim(c));
+            authResult = jwtUtil.GenerateJwtToken(HttpContext.User.Identity.Name, claims);
+            HttpContext.Response.Cookies.Append("X-UserRoles", authResult.Token!, 
+                new CookieOptions() { HttpOnly = true });
+            refreshTokenDTO.sRefreshToken = authResult.RefreshToken;
+            refreshTokenDTO.Message = "New Token generated";
         }
-        // get up to date user claims and profile data from DB
-        List<Claim>? claims = _service.GetUserClaims(HttpContext.User.Identity.Name);
-        // generate a new JWE token
-        return Ok(jwtUtil.GenerateJwtToken(HttpContext.User.Identity.Name, claims));
     }
 }
 ```
@@ -342,7 +321,7 @@ internal class AccessCodePolicyProvider : IAuthorizationPolicyProvider
 * <b>Note the "policy.RequireAuthenticatedUser()" configuration is very important, otherwise, NTLM/Negotiate won't happened.</b>
 ### Define the AccessCodeAuthorizationHandler for the Policies.
 * Note that the context.Resource == HttpContext
-* If the jwt token in Http header is valid and token's Name cliam == login User Id, add jwt's claims to User's Identity
+* If the jwt token in Http cookie is valid and token's Name cliam == login User Id, add jwt's claims to User's Identity
 * Then, check User's claims contains Policy Requirement's Role
 * Note that even if HttpContext's jwt is invalid or missing, checking with original User's Identity Claim will continue. This is because with SpecFlow, Claims are directly inject into User's Identity and won't rely on jwt
 * Optionally, we can hardcode access right "**99" that can access everything (commented in code below)
@@ -420,11 +399,9 @@ public async Task HandleAsync(
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
 ```
 * Define a RefreshToken function in Util class
-* It calls the Login API. If jwt token in header is valid, original token will be returned
+* It calls the Login API. If jwt token cookie is valid, continue to use it to call other APIs
 * otherwise, a refreshed token will be generated with up-to-date user claims in DB
-* Set the return token (old or new) back to Http header
-* First call RefreshToken and put JWT and Antiforgery inside headers
-* Then call the desired API
+* Use the new jwt cookie to call the desired API
 ```
 namespace Client {
     public class HttpUtil {
@@ -439,15 +416,8 @@ namespace Client {
             return await _http.PostAsync($"{requestUri}", content);           
         }
         private async Task RefreshToken() {
-            AuthResult authResult;
-            authResult = await _http.GetFromJsonAsync<AuthResult>("Login");
-
-            _http.DefaultRequestHeaders.Remove("X-UserRoles");
-            _http.DefaultRequestHeaders.Add("X-UserRoles", authResult.Token);
-
-            var token = await _jSRuntime.InvokeAsync<string>("getCookie", "XSRF-TOKEN");
-            _http.DefaultRequestHeaders.Remove("X-CSRF-TOKEN-HEADER");
-            _http.DefaultRequestHeaders.Add("X-CSRF-TOKEN-HEADER", token);
+            var refreshToken = await _http.GetFromJsonAsync<RefreshTokenResponse>("Login?force=false") ?? null;
+            ...
         }
 ```
 * Inject this Util class in program.cs
@@ -456,7 +426,6 @@ builder.Services.AddScoped<HttpUtil>();
 ```
 ## Client razor files
 * in razor, just use the HttpUtil to call API
-* RefreshToken already added the Antiforgery Token in the Request Header for the next API call
 ```
 @inject HttpUtil _httpUtil
 
@@ -468,13 +437,9 @@ builder.Services.AddScoped<HttpUtil>();
 var response = await _httpUtil.GetAsync("users/GetPayslip?userId=" + user.Id);
 ```
 ## How to test API using Swagger UI
-* press F12 and monitor network
-* First, execute Login API
-    * Copy the antifogery token in F12 response header
-    * Copy the JWE string in the Swagger UI
-* in the API you wish to test, paste the JWE token string onto the X-UserRoles field
-* paste the antiforgery token string onto the X-CSRF-TOKEN-HEADER field
-* fill in API parameters as appropriate and execute
+* Call login first to obtain the jwt cookie
+* Then, call other APIs
+* Please also refer to Antiforgery wiki
 
 ## References:
 * Simple Role Provider https://gist.github.com/DamienBraillard/4dbd6aa2c56edf5a8e57c59b6e08da94

@@ -40,7 +40,7 @@ public async Task<IActionResult> Add([FromBody] AddUserRequest request) {}
 public class LoginController : ControllerBase
 ...
     [HttpGet(Name = "Login")]
-    public async Task<IActionResult> Get()
+    public async Task<IActionResult> Get(bool force)
     {
         ...
         ClaimsIdentity claimsIdentity = (ClaimsIdentity)HttpContext.User.Identity;
@@ -90,11 +90,7 @@ namespace Client {
             return await _http.PostAsync($"{requestUri}", content);           
         }
         private async Task RefreshToken() {
-            AuthResult authResult;
-            authResult = await _http.GetFromJsonAsync<AuthResult>("Login");
-
-            _http.DefaultRequestHeaders.Remove("X-UserRoles");
-            _http.DefaultRequestHeaders.Add("X-UserRoles", authResult.Token);
+            var refreshToken = await _http.GetFromJsonAsync<RefreshTokenResponse>("Login?force=false") ?? null;
 
             var token = await _jSRuntime.InvokeAsync<string>("getCookie", "XSRF-TOKEN");
             _http.DefaultRequestHeaders.Remove("X-CSRF-TOKEN-HEADER");
@@ -106,7 +102,7 @@ namespace Client {
 builder.Services.AddScoped<HttpUtil>();
 ```
 ## Client razor files
-* RefreshToken already added the Antiforgery Token in the Request Header for the next API call
+* the RefreshToken function already adds the Antiforgery Token in the Request Header for the next API call
 ```
 @inject HttpUtil _httpUtil
 
@@ -117,3 +113,34 @@ builder.Services.AddScoped<HttpUtil>();
 ...
 var response = await _httpUtil.GetAsync("users/GetPayslip?userId=" + user.Id);
 ```
+### How to use Swagger UI
+* define a custom swagger attribute
+```
+public class CustomHeaderSwaggerAttribute : IOperationFilter {
+    public void Apply(OpenApiOperation operation, OperationFilterContext context) {
+        if (operation.Parameters == null)
+            operation.Parameters = new List<OpenApiParameter>();
+        operation.Parameters.Add(new OpenApiParameter {
+            Name = "X-CSRF-TOKEN-HEADER",
+            In = ParameterLocation.Header,
+            Required = false,
+            Schema = new OpenApiSchema {
+                Type = "string"
+            }
+        });
+    }
+}
+```
+* in program.cs, add the custom swagger attribute to swagger Gen
+```
+builder.Services.AddSwaggerGen(c => {
+    c.SwaggerDoc("v1", new OpenApiInfo { Title = "API", Version = "v1" });
+    c.OperationFilter<CustomHeaderSwaggerAttribute>();
+```
+* Step to run Swagger API
+    * Press F12 and monitor network
+    * Call Login API
+    * Locate and copy the XSRF-TOKEN cookie
+    * try another API
+    * paste it to the X-CSRF-TOKEN-HEADER swagger field
+    * press Execute
